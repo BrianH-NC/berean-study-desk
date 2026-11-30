@@ -36,6 +36,8 @@ import TopicIndex from './screens/TopicIndex'
 const SermonIndex = lazy(() => import('./screens/SermonIndex'))
 const SermonComposer = lazy(() => import('./screens/SermonComposer'))
 const SermonDetail = lazy(() => import('./screens/SermonDetail'))
+const PodcastIndex = lazy(() => import('./screens/PodcastIndex'))
+const PodcastDetail = lazy(() => import('./screens/PodcastDetail'))
 const Topics = lazy(() => import('./screens/TopicWorkspace'))
 const DGroupIndex = lazy(() => import('./screens/DGroup').then(m => ({ default: m.DGroupIndex })))
 const DGroupSession = lazy(() => import('./screens/DGroup').then(m => ({ default: m.DGroupSession })))
@@ -93,6 +95,8 @@ function ProtectedLayout() {
           <Route path="/sermons/new" element={<SermonComposer />} />
           <Route path="/sermons/:id/edit" element={<SermonComposer />} />
           <Route path="/sermons/:id" element={<SermonDetail />} />
+          <Route path="/podcasts" element={<PodcastIndex />} />
+          <Route path="/podcasts/:id" element={<PodcastDetail />} />
           <Route path="/dgroup" element={<DGroupIndex />} />
           <Route path="/dgroup/:id" element={<DGroupSession />} />
           <Route path="/dgroup/:id/print/:doc" element={<DGroupPrint />} />

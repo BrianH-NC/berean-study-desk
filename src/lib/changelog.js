@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.22.0',
+    date: '2026-11-29',
+    title: 'Podcasts library',
+    changes: [
+      { kind: 'new', text: 'A new Podcasts library holds the Two Journeys Bible Study Podcast with Andy Davis and Wes Treadway, starting with Romans and 1 Peter. Each episode has its audio, the full transcript by speaker, an outline of how the discussion moves through the passage, a description, topics, and the Scripture it mentions.' },
+      { kind: 'new', text: 'Import another series by pasting its Two Journeys link under Import a series. Episodes already in your library are skipped.' },
+      { kind: 'new', text: 'Topic pages now have a Podcasts tab, so an episode tagged Election shows up on the Election topic.' },
+    ],
+  },
+  {
     version: '1.21.0',
     date: '2026-11-26',
     title: 'Sermon outlines',

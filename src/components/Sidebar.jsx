@@ -2,7 +2,7 @@ import AccountLink from './AccountLink'
 import CommandPalette from './CommandPalette'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Quote, RotateCcw, Layers, Users } from 'lucide-react'
+import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Quote, RotateCcw, Layers, Users, Headphones } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { APP_VERSION, hasUnseenUpdate } from '../lib/changelog'
 
@@ -18,6 +18,7 @@ export const DESTINATIONS = [
 // Everything else stays reachable, one step away, until it folds into a destination.
 export const MORE = [
   { to: '/prayer', label: 'Prayer Journal', icon: Heart },
+  { to: '/podcasts', label: 'Podcasts', icon: Headphones },
   { to: '/dgroup', label: 'D-Group', icon: Users },
   { to: '/reading-plans', label: 'Reading plans', icon: CalendarDays },
   { to: '/reading', label: 'Reading now', icon: BookOpenText },

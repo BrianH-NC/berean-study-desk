@@ -77,3 +77,13 @@ Study-guide generation now suggests 3–6 sermon topics with reasons. On the Stu
 - `sermon-autofill` (version 2, max_tokens 3000) also returns the preacher's own outline; the composer fills it only when the outline is empty, like the other fields. `src/lib/sermonOutline.js` cleans and checks it; `src/components/SermonOutline.jsx` has the view and the editor.
 - Sermon detail has an Outline tab between Overview and Transcript; the composer has a Sermon outline editor (big idea, points with heading, verses and sub-points, reorder/remove/add).
 - The seven Parkside sermons had outlines written directly from their transcripts' announced points (no API calls).
+
+## Podcasts library (1.22.0) — 2026-11-29
+
+Podcasts live in their own table and screens, separate from sermons. The first source is the Two Journeys Bible Study Podcast (Andy Davis with host Wes Treadway).
+
+- **Table:** `public.podcasts` (migration `20261129_podcasts.sql`), owner-only RLS, unique on `(user_id, source, source_id)` where `source_id` is the Two Journeys WordPress post id. Transcript is kept both as speaker turns (`transcript_turns`) and flat text. `tags` hold the AI topics and feed the Topics catalog the same way sermon tags do; `site_topics` and `site_scripture` keep Two Journeys' own taxonomy.
+- **Importer:** Edge Function `podcast-import` (verify_jwt false; checks the user's JWT itself, or an `x-import-token` from `podcast_import_tokens` for one-off bulk runs). `action:'list'` reads a series from the WordPress REST API (`/wp-json/wp/v2/podcast-series`, `/podcast?podcast-series=`). `action:'import'` reads the post with `_embed=wp:term`, fetches the episode page, parses the `[id$="-transcript"]` pane (h6 speaker labels, paragraphs), the issuu study-questions embed, and the mp3, then runs Claude for description, topics, outline and passage. Re-imports keep an existing description and outline unless `force:true`.
+- **Passage:** the most specific Two Journeys scripture term with a colon wins (e.g. `Romans 16:1-27` over `Romans 16`); the AI passage is the fallback. `primary_ref` is parsed client-side when null.
+- **UI:** `/podcasts` (series grouped, study order: introduction, episode, part) and `/podcasts/:id` (Overview, Outline, Transcript, Scripture). Sidebar More menu and the Sermons header link here. Import a series takes a series URL and imports pending episodes one at a time from the browser.
+- **Initial load:** all 49 Romans episodes and 1 Peter episodes 1–10 from the 1 & 2 Peter series. Two Journeys only posted transcripts for Peter episodes 1–2; the rest carry the site description and audio, with no outline.

@@ -1,8 +1,8 @@
 import ScriptureText from './ScriptureText'
 import {emptyOutline,emptyPoint,isEmptyOutline} from '../lib/sermonOutline'
 
-export function SermonOutlineView({outline,sermonId}){
- if(isEmptyOutline(outline))return <p>No outline yet. Add one from Edit, or use Fill details from transcript there.</p>
+export function SermonOutlineView({outline,sermonId,empty='No outline yet. Add one from Edit, or use Fill details from transcript there.'}){
+ if(isEmptyOutline(outline))return <p>{empty}</p>
  return <div className="sermon-outline">
   {outline.big_idea&&<p className="sermon-outline-idea"><strong>Big idea</strong>{outline.big_idea}</p>}
   <ol>{outline.points.map((p,i)=><li key={i}><h3>{p.heading}</h3>{p.ref&&<div className="sermon-outline-ref"><ScriptureText text={p.ref} sermonId={sermonId}/></div>}{p.subpoints?.length>0&&<ul>{p.subpoints.map((t,j)=><li key={j}>{t}</li>)}</ul>}</li>)}</ol>

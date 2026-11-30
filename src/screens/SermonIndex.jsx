@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Mic, Search, Star, SlidersHorizontal, Users, Check } from 'lucide-react'
+import { Mic, Search, Star, SlidersHorizontal, Users, Check, Headphones } from 'lucide-react'
 import { useAuth } from '../App'
 import { listSermons } from '../lib/sermons'
 import { SERMON_SOURCES, sermonTitle, filterSermons } from '../lib/sermonModel'
@@ -31,7 +31,7 @@ export default function SermonIndex() {
   const activeFilters = Object.entries(filter).filter(([k, v]) => v && k !== 'query').length
 
   return <div className="page sermons-page sermons-index">
-    <header className="sermons-head"><h1>Sermons</h1><div className="sermon-actions"><Link className="btn btn-ghost" to="/dgroup"><Users size={16} aria-hidden="true" />D-Group</Link><Link className="btn btn-secondary" to="/sermons/new?source=sermonaudio">Add from SermonAudio</Link><Link className="btn btn-primary" to="/sermons/new">New sermon</Link></div></header>
+    <header className="sermons-head"><h1>Sermons</h1><div className="sermon-actions"><Link className="btn btn-ghost" to="/podcasts"><Headphones size={16} aria-hidden="true" />Podcasts</Link><Link className="btn btn-ghost" to="/dgroup"><Users size={16} aria-hidden="true" />D-Group</Link><Link className="btn btn-secondary" to="/sermons/new?source=sermonaudio">Add from SermonAudio</Link><Link className="btn btn-primary" to="/sermons/new">New sermon</Link></div></header>
     <div className="sermons-tools">
       <label className="sermons-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search sermons</span><input type="search" placeholder="Search title, speaker, series, topic or passage" value={filter.query || ''} onChange={e => set('query', e.target.value)} /></label>
       <details className="sermons-filters"><summary className="btn btn-secondary"><SlidersHorizontal size={16} aria-hidden="true" />Filters{activeFilters ? ` (${activeFilters})` : ''}</summary>

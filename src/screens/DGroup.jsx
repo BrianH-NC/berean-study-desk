@@ -5,7 +5,7 @@ import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { ownedRows, saveOwned, removeOwned } from '../lib/dailyStudyData'
 import { localDay } from '../lib/dailyStudyModel'
-import { DGROUP_DOCS, LEADER_PARTS, STATUS_LABELS, docStatus, exerciseMix, nextFriday, passageLabel, timingTotal } from '../lib/dgroup'
+import { DGROUP_DOCS, LEADER_PARTS, STATUS_LABELS, docStatus, guideExercises, nextFriday, questionCounts, passageLabel, timingTotal } from '../lib/dgroup'
 import { DiscussionClosing, DiscussionOpening, DiscussionSection, ESV_NOTICE, FieldEditor, LeaderPart } from '../components/DGroupGuide'
 import { authHeaders } from '../lib/functionAuth'
 import './DGroup.css'
@@ -115,7 +115,10 @@ export function DGroupSession() {
   const status = docStatus(session, openDoc)
   const busy = working[openDoc] || status === 'generating'
   const needsDiscussion = openDoc === 'leader' && !session.docs?.discussion?.data
-  const mix = exerciseMix(session.docs?.discussion?.data)
+  const discussion = session.docs?.discussion?.data
+  const counts = questionCounts(discussion)
+  const asked = Object.entries(counts).filter(([, n]) => n > 0).map(([kind, n]) => `${n} ${kind}`)
+  const oldExercises = guideExercises(discussion).length
   const items = guideItems(openDoc, data)
   return <div className="page dg-page">
     <header className="dg-head"><div><Link className="dg-back" to="/dgroup"><ArrowLeft size={16} aria-hidden="true" />D-Group</Link><h1>{session.title || 'D-Group session'}</h1><p className="dg-muted">{[passageLabel(session.passage), longDate(session.meeting_date)].filter(Boolean).join(' · ')}{sermon && <> · from <Link to={`/sermons/${sermon.id}`}>{sermon.title}</Link></>}</p></div>
@@ -124,7 +127,7 @@ export function DGroupSession() {
     <div className="dg-layout">
       <aside className="dg-side">
         <nav className="dg-card dg-docs" aria-label="Guides">{DGROUP_DOCS.map(d => { const st = docStatus(session, d.id); return <button key={d.id} type="button" className={`dg-doc ${openDoc === d.id ? 'is-open' : ''}`} aria-current={openDoc === d.id ? 'true' : undefined} onClick={() => { setOpenDoc(d.id); setEditing(null) }}><span><strong>{d.title}</strong><small>{d.sub}</small></span><StatusPill status={working[d.id] ? 'generating' : st} /></button> })}</nav>
-        {mix.length > 0 && <section className="dg-card"><p className="dg-label">Exercises this week</p><p className="dg-muted">{mix.join(', ')}</p></section>}
+        {discussion && (asked.length > 0 || oldExercises > 0) && <section className="dg-card"><p className="dg-label">Questions this week</p>{asked.length > 0 && <p className="dg-muted">{asked.join(' · ')}</p>}{oldExercises > 0 && <p className="dg-muted">Drafted with {oldExercises} worksheet {oldExercises === 1 ? 'exercise' : 'exercises'}. Redraft a section, or the whole guide, to get discussion questions instead.</p>}</section>}
         <section className="dg-card">
           <label className="dg-field">Title<input className="input" value={fields.title} maxLength={200} onChange={e => setFields(f => ({ ...f, title: e.target.value }))} /></label>
           <label className="dg-field">Passage<input className="input" value={fields.passage} maxLength={200} placeholder="1 Peter 2:13-17" onChange={e => setFields(f => ({ ...f, passage: e.target.value }))} /></label>
@@ -140,7 +143,7 @@ export function DGroupSession() {
               <button className="btn btn-secondary" onClick={() => saveDoc(openDoc, { status: status === 'ready' ? 'draft' : 'ready' })}><Check size={16} aria-hidden="true" />{status === 'ready' ? 'Mark as draft' : 'Mark ready'}</button></>}
             <button className="btn btn-primary" disabled={busy || needsDiscussion || !fields.passage.trim()} onClick={() => { if (data && !confirm(`Replace the whole ${current.title.toLowerCase()} with a new draft? Your edits to it will be lost.`)) return; void run(openDoc) }}>{data ? <RefreshCw size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}{busy ? 'Drafting…' : data ? 'Redraft all' : 'Draft it'}</button>
           </div></div>
-        {!data ? <div className="dg-card"><p className="dg-muted">{!fields.passage.trim() ? 'Add the passage first, then draft.' : needsDiscussion ? 'Draft the discussion guide first. The leader guide is built from it, with answer keys, timing and the cut-out cards.' : busy ? 'Drafting from the sermon. This takes a minute or two.' : `Not drafted yet. Draft builds it from ${fields.passage}${sermon ? ` and “${sermon.title}”` : ''}, with exercises picked for this week.`}</p></div>
+        {!data ? <div className="dg-card"><p className="dg-muted">{!fields.passage.trim() ? 'Add the passage first, then draft.' : needsDiscussion ? 'Draft the discussion guide first. The leader guide is built from it, with suggested answers for each question and timing.' : busy ? 'Drafting from the sermon. This takes a minute or two.' : `Not drafted yet. Draft builds it from ${fields.passage}${sermon ? ` and “${sermon.title}”` : ''}, as discussion questions for this week.`}</p></div>
           : <>{items.map(item => {
             const key = `${openDoc}:${item.id}`
             const isEditing = editing?.key === key

@@ -1,8 +1,8 @@
 // D-Group sessions: one per week, two guides each (the men's discussion guide and the leader guide),
 // drafted as structured JSON by the dgroup-generate Edge Function, reviewed section by section, printed to PDF.
 export const DGROUP_DOCS = [
-  { id: 'discussion', title: 'Discussion guide', sub: 'For the men · about 5 pages' },
-  { id: 'leader', title: 'Leader guide', sub: 'For you · with cut-out cards' },
+  { id: 'discussion', title: 'Discussion guide', sub: 'For the men · discussion questions' },
+  { id: 'leader', title: 'Leader guide', sub: 'For you · with suggested answers' },
 ]
 
 // The leader guide's parts, in print order. Each can be edited or redrafted on its own.
@@ -12,15 +12,12 @@ export const LEADER_PARTS = [
   { key: 'running_short', title: 'Running short?' },
   { key: 'before_friday', title: 'Before Friday' },
   { key: 'background', title: 'Background' },
-  { key: 'answers', title: 'Answer key' },
+  { key: 'answers', title: 'Suggested answers' },
   { key: 'facilitation', title: 'Section by section' },
   { key: 'guardrails', title: 'Guardrails' },
   { key: 'sermon_flags', title: 'Sermon notes to handle gently' },
-  { key: 'cards', title: 'Scenario cards' },
+  { key: 'cards', title: 'Scenario cards' }, // older leader guides only; new drafts have none
 ]
-
-// The exercise types the generator can choose from. New types go here and in Exercise.jsx.
-export const EXERCISE_TYPES = ['rating', 'dial', 'spectrum', 'table', 'checklist', 'match', 'nametags', 'booths', 'road', 'putoff', 'chain', 'circles', 'write']
 
 export function docStatus(session, docId, now = Date.now()) {
   const started = session?.generating?.[docId]
@@ -39,19 +36,30 @@ export function nextFriday(day) {
   return date.toISOString().slice(0, 10)
 }
 
-// Every exercise in a discussion guide, wherever it sits.
+// Every worksheet exercise in a discussion guide, wherever it sits. Guides are now drafted as
+// discussion questions only; older drafts may still carry exercises, which keep rendering.
 export function guideExercises(data) {
   const out = []
   for (const s of data?.sections || []) {
+    if (!s || typeof s !== 'object') continue
     if (s.kind === 'interpret') for (const m of s.movements || []) if (m?.exercise) out.push(m.exercise)
     if (Array.isArray(s.exercises)) out.push(...s.exercises.filter(Boolean))
   }
   return out
 }
 
-// Distinct known exercise types used, so the review screen can show the mix at a glance.
-export function exerciseMix(data) {
-  return [...new Set(guideExercises(data).map(e => e?.type).filter(t => EXERCISE_TYPES.includes(t)))]
+const QUESTION_KINDS = { observe: 'observation', interpret: 'interpretation', personal: 'application' }
+
+// How many observation, interpretation and application questions a discussion guide asks.
+export function questionCounts(data) {
+  const counts = { observation: 0, interpretation: 0, application: 0 }
+  for (const s of data?.sections || []) {
+    const kind = QUESTION_KINDS[s?.kind]
+    if (!kind) continue
+    const qs = s.kind === 'interpret' ? (s.movements || []).flatMap(m => (Array.isArray(m?.questions) ? m.questions : [])) : Array.isArray(s.questions) ? s.questions : []
+    counts[kind] += qs.filter(q => typeof q === 'string' && q.trim()).length
+  }
+  return counts
 }
 
 // Minutes covered by a timing table such as [{minutes:'0-5'},{minutes:'5-15'}].

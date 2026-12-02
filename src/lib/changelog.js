@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.25.0',
+    date: '2026-12-02',
+    title: 'D-Group guides: discussion questions instead of exercises',
+    changes: [
+      { kind: 'improved', text: 'New D-Group discussion guides are plain discussion questions: observation questions in Look Closely, interpretation questions under each of the sermon’s points in Dig In, and application questions in Make It Personal. The rating scales, dials, matching, fill-in tables, checklists and other worksheet exercises are gone, and Read the Text shows the ESV passage without marking instructions.' },
+      { kind: 'improved', text: 'The leader guide gives a suggested answer, or what to listen for, for every question in the discussion guide, and no longer includes the cut-out scenario cards.' },
+      { kind: 'improved', text: 'The session page counts this week’s observation, interpretation and application questions. Guides drafted earlier keep their exercises until you redraft them; redrafting one section swaps its exercises for questions.' },
+    ],
+  },
+  {
     version: '1.24.0',
     date: '2026-12-02',
     title: 'Logos covers and the Akin Library',

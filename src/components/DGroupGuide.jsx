@@ -31,7 +31,8 @@ function Booth({ label }) {
   return <figure className="pk-booth"><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M8 28 L50 6 L92 28 Z" fill="var(--pk-sage)" opacity=".85" /><path d="M8 28 q10.5 8 21 0 q10.5 8 21 0 q10.5 8 21 0 q10.5 8 21 0" fill="#fff" stroke="var(--pk-sage-ink)" strokeWidth="1.2" /><rect x="14" y="34" width="72" height="32" fill="none" stroke="var(--pk-charcoal)" strokeWidth="1.2" /></svg><figcaption>{label}</figcaption></figure>
 }
 
-// One interactive exercise, drawn for paper: the men write, rate, circle and match on it.
+// One worksheet exercise, drawn for paper. New guides are discussion questions only; this
+// stays so older drafts that carried exercises still render and print.
 export function Exercise({ ex }) {
   if (!ex || typeof ex !== 'object') return null
   const t = ex.type
@@ -76,13 +77,17 @@ export function DiscussionSection({ s }) {
   const head = <h2>{str(s.title)}</h2>
   switch (s.kind) {
     case 'warmup': return <section className="pk-section">{head}<Questions items={s.questions} lines={1} /></section>
-    case 'text': return <section className="pk-section">{head}<div className="pk-text-pair"><div className="pk-text-box">{s.ref ? <><h3>{str(s.ref).replace(/-/g, '–')}</h3><EsvText reference={s.ref} /></> : null}</div><div><p className="pk-label">As you read</p><ul className="pk-marks">{list(s.instructions).map((m, i) => <li key={i}>{str(m)}</li>)}</ul></div></div></section>
+    case 'text': {
+      const marks = list(s.instructions).map(str).filter(m => m.trim())
+      const passage = <div className="pk-text-box">{s.ref ? <><h3>{str(s.ref).replace(/-/g, '–')}</h3><EsvText reference={s.ref} /></> : null}</div>
+      return <section className="pk-section">{head}{marks.length ? <div className="pk-text-pair">{passage}<div><p className="pk-label">As you read</p><ul className="pk-marks">{marks.map((m, i) => <li key={i}>{m}</li>)}</ul></div></div> : passage}</section>
+    }
     case 'observe': return <section className="pk-section">{head}<Questions items={s.questions} /></section>
     case 'wordstudy': return <section className="pk-section">{head}<div className="pk-words">{list(s.words).map((w, i) => <div key={i} className="pk-word"><p><span className="pk-greek">{str(w.greek)}</span> <em>{str(w.translit)}</em> · {str(w.gloss)}</p><p>{str(w.note)}</p></div>)}</div></section>
     case 'interpret': return <section className="pk-section">{head}{list(s.movements).map((m, i) => <div key={i} className="pk-movement"><h3>{str(m.heading)}</h3>{str(m.quote).trim() && <blockquote className="pk-quote">“{str(m.quote).replace(/^["“]|["”]$/g, '')}”</blockquote>}<Questions items={m.questions} /><Exercise ex={m.exercise} /></div>)}</section>
-    case 'personal': return <section className="pk-section">{head}{list(s.exercises).map((ex, i) => <Exercise key={i} ex={ex} />)}</section>
+    case 'personal': return <section className="pk-section">{head}{list(s.questions).length > 0 && <Questions items={s.questions} />}{list(s.exercises).map((ex, i) => <Exercise key={i} ex={ex} />)}</section>
     case 'prayer': return <section className="pk-section">{head}<ul className="pk-prayer">{list(s.prompts).map((p, i) => <li key={i}>{str(p)}</li>)}</ul></section>
-    case 'thisweek': return <section className="pk-section pk-thisweek">{head}<ul className="pk-checklist">{list(s.actions).map((a, i) => <li key={i}><span className="pk-box" aria-hidden="true" />{str(a)}</li>)}</ul>{str(s.next).trim() && <p className="pk-next">{str(s.next)}</p>}</section>
+    case 'thisweek': return <section className="pk-section pk-thisweek">{head}<ul className="pk-steps">{list(s.actions).map((a, i) => <li key={i}>{str(a)}</li>)}</ul>{str(s.next).trim() && <p className="pk-next">{str(s.next)}</p>}</section>
     default: return <section className="pk-section">{head}{s.questions && <Questions items={s.questions} />}{s.exercises && list(s.exercises).map((ex, i) => <Exercise key={i} ex={ex} />)}</section>
   }
 }

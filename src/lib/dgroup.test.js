@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { docStatus, exerciseMix, fieldLabel, guideExercises, nextFriday, timingTotal } from './dgroup.js'
+import { docStatus, fieldLabel, guideExercises, nextFriday, questionCounts, timingTotal } from './dgroup.js'
 import { markdownToHtml } from './markdown.js'
 
 test('next Friday from a Monday, and a Friday stays put', () => {
@@ -17,14 +17,33 @@ test('guide status reflects generation locks and drafts', () => {
   assert.equal(docStatus({ docs: { leader: { data: {}, status: 'ready' } } }, 'leader', now), 'ready')
 })
 
-test('exercises are collected from Dig In and Make It Personal', () => {
+test('older guides still have their exercises found in Dig In and Make It Personal', () => {
   const data = { sections: [
     { kind: 'warmup', questions: ['a'] },
     { kind: 'interpret', movements: [{ exercise: { type: 'road' } }, { exercise: null }, { exercise: { type: 'rating' } }] },
     { kind: 'personal', exercises: [{ type: 'rating' }, { type: 'booths' }, { type: 'made-up' }] },
+    null,
   ] }
   assert.equal(guideExercises(data).length, 5)
-  assert.deepEqual(exerciseMix(data), ['road', 'rating', 'booths'])
+  assert.equal(guideExercises(undefined).length, 0)
+})
+
+test('question-only guides have no exercises and count questions by kind', () => {
+  const data = { sections: [
+    { kind: 'warmup', questions: ['opener'] },
+    { kind: 'text', ref: '1 Peter 2:13-17' },
+    { kind: 'observe', questions: ['What does Peter command?', 'Who is the emperor?', ''] },
+    { kind: 'interpret', movements: [{ heading: 'Submit', questions: ['Why for the Lord’s sake?'] }, { heading: 'Free', questions: ['What is freedom here?', 'How is it misused?'] }, {}] },
+    { kind: 'personal', questions: ['Where do you resist authority?', 'Who will you honor this week?'] },
+    { kind: 'prayer', prompts: ['x'] },
+  ] }
+  assert.equal(guideExercises(data).length, 0)
+  assert.deepEqual(questionCounts(data), { observation: 2, interpretation: 3, application: 2 })
+  assert.deepEqual(questionCounts(null), { observation: 0, interpretation: 0, application: 0 })
+})
+
+test('older Make It Personal sections with only exercises count no application questions', () => {
+  assert.deepEqual(questionCounts({ sections: [{ kind: 'personal', exercises: [{ type: 'write' }] }] }), { observation: 0, interpretation: 0, application: 0 })
 })
 
 test('timing total adds the minute ranges', () => {

@@ -271,6 +271,7 @@ export function logosBookRow(r, userId) {
     shelf_category: category,
     shelf_subcategory: subcategory,
     shelf_author: logosFilingName(r),
+    cover_url: logosCoverUrl(r['Resource ID']),
   }
 }
 
@@ -278,6 +279,14 @@ export const isLogos = book => book?.format === 'logos'
 
 // Opens the resource in the Logos app (or Logos on the web) via Faithlife's
 // resource link service.
+// Faithlife's public cover image for a resource: "LLS:EEC09SA" ->
+// https://covers.logoscdn.com/lls_eec09sa/cover.jpg. BookCover falls back to
+// the title card if an image fails to load.
+export function logosCoverUrl(resourceId) {
+  const id = String(resourceId || '').trim().toLowerCase().replace(':', '_')
+  return id ? `https://covers.logoscdn.com/${encodeURIComponent(id)}/cover.jpg` : null
+}
+
 export function logosOpenUrl(book) {
   const id = String(book?.logos_resource_id || '').replace(/^LLS:/i, '').toLowerCase()
   return id ? `https://ref.ly/logosres/${encodeURIComponent(id)}` : null

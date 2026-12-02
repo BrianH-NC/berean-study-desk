@@ -8,10 +8,11 @@ import { supabase } from '../lib/supabase'
 import { LIBRARY_TAXONOMY, shelfCategory, shelfSubcategory, sortShelfOrder } from '../lib/shelfLabels'
 import { sortLibrary } from '../lib/libraryPresentation'
 import { logosOpenUrl } from '../lib/logosLibrary'
+import BookCover from '../components/BookCover'
 import { loadListItems, loadLists } from '../lib/readingListsData'
 import { booksOnList } from '../lib/readingLists'
 
-const COLUMNS = 'id,title,author,publisher,pub_date,reading_status,completed_at,shelf_category,shelf_subcategory,shelf_author,logos,logos_resource_id,created_at,updated_at,subjects'
+const COLUMNS = 'id,cover_url,title,author,publisher,pub_date,reading_status,completed_at,shelf_category,shelf_subcategory,shelf_author,logos,logos_resource_id,created_at,updated_at,subjects'
 const STATUSES = [['unread', 'To Read'], ['in-progress', 'Reading'], ['read', 'Finished'], ['reference', 'Reference'], ['paused', 'Paused']]
 const PAGE = 60
 
@@ -106,6 +107,7 @@ export default function LogosLibrary() {
       if (b.shelf_subcategory !== lastSub) { rows.push(<h3 key={`s-${b.shelf_category}-${b.shelf_subcategory}`} className="logos-sub-heading">{shelfSubcategory(b.shelf_category, b.shelf_subcategory)?.name || 'Other'} <span>({counts[`${b.shelf_category}/${b.shelf_subcategory}`] || 0})</span></h3>); lastSub = b.shelf_subcategory }
     }
     rows.push(<article key={b.id} className="logos-row">
+      <Link to={`/shelf/${b.id}`} state={state} className="logos-row-cover" tabIndex={-1} aria-hidden="true"><BookCover book={b} compact /></Link>
       <div className="logos-row-main">
         <h4><Link to={`/shelf/${b.id}`} state={state}>{b.title}</Link></h4>
         <p>{b.author || b.publisher || 'Unknown author'}</p>

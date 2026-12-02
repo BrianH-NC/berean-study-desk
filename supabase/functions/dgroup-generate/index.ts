@@ -25,17 +25,22 @@ const DISCUSSION=`Build the DISCUSSION GUIDE (participant handout, about 3-4 pri
  ]}
 Use 2-4 movements in Dig In following the sermon's own outline. 2-4 Greek/Hebrew words.`
 
-const LEADER=`Build the LEADER GUIDE (about 4-5 printed pages) that goes with the discussion guide below. JSON shape:
+// The leader guide is drafted in two halves at once (the answers, and everything else) so neither
+// call runs into the Edge Function's 150-second limit.
+const LEADER=`Build the LEADER GUIDE (about 4-5 printed pages) that goes with the discussion guide below, except the suggested answers, which are written separately. JSON shape:
 {"title":"...","overview":"2-3 sentences: the aim for Friday",
  "timing":[{"minutes":"0-5","segment":"Call to worship & warm up","notes":"..."}],  // totals 60 minutes
  "running_short":["what to cut or send home first, in order"],
  "before_friday":["4-6 prep steps for the leader"],
  "background":[{"heading":"...","body":"historical, literary, theological background, 2-4 sentences each, 4-6 items"}],
- "answers":[{"question":"short restatement of a discussion-guide question","answer":"suggested answer: what a good answer includes, with verse references, or for application questions what to listen for and a follow-up"}],  // one per question in Look Closely, Dig In and Make It Personal, in order
  "facilitation":[{"section":"discussion-guide section title","notes":"how to run it, what to listen for, a follow-up question"}],
  "guardrails":[{"issue":"where a question could go wrong","guidance":"how to steer it"}],
  "sermon_flags":[{"claim":"a factual slip in the sermon, only if you are confident","note":"what is actually the case and how to handle it gently"}]}  // empty array if none
 No exercises, activities or cut-out cards.`
+
+const ANSWERS=`Write the SUGGESTED ANSWERS for the leader guide that goes with the discussion guide below. JSON shape:
+{"answers":[{"question":"short restatement of a discussion-guide question","answer":"suggested answer: what a good answer includes, with verse references, or for application questions what to listen for and a follow-up"}]}
+One entry per question in Look Closely, Dig In and Make It Personal, in order. Keep each answer to 2-4 sentences.`
 
 const SECTION=`Rewrite ONE section of the guide. Return only that section's JSON object, in the same kind as the original, improved and fitted to the passage and sermon. Use discussion questions only: if the original has exercises, cards or markup instructions, replace them with plain questions (an "exercises" list becomes a "questions" list; drop any "exercise", "instructions" or "cards" fields).`
 
@@ -87,13 +92,15 @@ Deno.serve(async(req)=>{
    if(doc==='discussion'&&!target)return reply(400,{error:'Unknown section.'})
    if(doc==='leader'&&!key2)return reply(400,{error:'Unknown part.'})
    const original=doc==='discussion'?target:{[key2!]:existing[key2!]}
-   const out=await claude(key,FRAME,`${base}\n\n${QUESTIONS}\n\nThe whole guide for context:\n${JSON.stringify(existing).slice(0,30000)}\n\n${SECTION}${doc==='leader'?` Return an object with the single key "${key2}".`:''}\nOriginal:\n${JSON.stringify(original)}`,4000)
+   const out=await claude(key,FRAME,`${base}\n\n${QUESTIONS}\n\nThe whole guide for context:\n${JSON.stringify(existing).slice(0,30000)}\n\n${SECTION}${doc==='leader'?` Return an object with the single key "${key2}".`:''}\nOriginal:\n${JSON.stringify(original)}`,6000)
    data=doc==='discussion'?{...existing,sections:existing.sections.map((s:unknown,i:number)=>i===sectionIndex?out:s)}:{...existing,[key2!]:out[key2!]??existing[key2!]}
   }else if(doc==='discussion'){
    data=await claude(key,FRAME,`${base}\n\n${QUESTIONS}\n\n${DISCUSSION}`,9000)
    if(!Array.isArray(data.sections)||!data.call_to_worship?.ref)throw new Error('The discussion guide came back incomplete. Try again.')
   }else{
-   data=await claude(key,FRAME,`${base}\n\n${QUESTIONS}\n\nThe discussion guide:\n${JSON.stringify(session.docs.discussion.data).slice(0,30000)}\n\n${LEADER}`,9000)
+   const context=`${base}\n\n${QUESTIONS}\n\nThe discussion guide:\n${JSON.stringify(session.docs.discussion.data).slice(0,30000)}`
+   const [guide,answers]=await Promise.all([claude(key,FRAME,`${context}\n\n${LEADER}`,6000),claude(key,FRAME,`${context}\n\n${ANSWERS}`,6000)])
+   data={...guide,answers:answers?.answers}
    if(!Array.isArray(data.timing)||!Array.isArray(data.answers))throw new Error('The leader guide came back incomplete. Try again.')
   }
   const {data:fresh}=await client.from('dgroup_sessions').select('docs,generating').eq('id',id).eq('user_id',user.id).single()

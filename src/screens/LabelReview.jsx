@@ -39,7 +39,7 @@ export default function LabelReview() {
   const [suggestError, setSuggestError] = useState('')
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('books').select('id,title,author,isbn,subjects,shelf_category,shelf_subcategory,shelf_author').eq('user_id', user.id).order('title')
+    const { data, error } = await supabase.from('books').select('id,title,author,isbn,subjects,shelf_category,shelf_subcategory,shelf_author').eq('user_id', user.id).eq('format', 'print').order('title')
     if (error) setLoadError('Your books could not be loaded. Reload to try again.'); else { setLoadError(''); setBooks(data || []) }
   }, [user.id])
   useEffect(() => { void load() }, [load])

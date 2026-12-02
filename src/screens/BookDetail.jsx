@@ -14,6 +14,7 @@ import ChangeCoverDialog from '../components/ChangeCoverDialog'
 import SimilarBooks from '../components/SimilarBooks'
 import ShelfLabelCard from '../components/ShelfLabelCard'
 import { loadVerdictRules } from '../lib/verdictData'
+import { isLogos, logosOpenUrl } from '../lib/logosLibrary'
 import { effectiveVerdict } from '../lib/verdictRules'
 
 const STATUSES = ['unread', 'in-progress', 'read']
@@ -36,7 +37,7 @@ export default function BookDetail() {
   const location = useLocation()
   const [params, setParams] = useSearchParams()
   const tab = TABS.some(([key]) => key === params.get('tab')) ? params.get('tab') : 'overview'
-  const libraryFrom = typeof location.state?.libraryFrom === 'string' && /^\/shelf(?:\?|$)/.test(location.state.libraryFrom) ? location.state.libraryFrom : '/shelf'
+  const fromState = typeof location.state?.libraryFrom === 'string' && /^\/(?:shelf|logos)(?:\?|$)/.test(location.state.libraryFrom) ? location.state.libraryFrom : null
   function chooseTab(key) { const next = new URLSearchParams(params); next.set('tab',key); setParams(next,{replace:true,state:location.state}) }
 
 
@@ -52,6 +53,8 @@ export default function BookDetail() {
   const [saving, setSaving] = useState(false)
   const [checking, setChecking] = useState(false)
   const [showCoverPicker, setShowCoverPicker] = useState(false)
+  const libraryFrom = fromState || (isLogos(book) ? '/logos' : '/shelf')
+  const libraryName = libraryFrom.startsWith('/logos') ? 'Logos Library' : 'Library'
 
   const load = useCallback(async () => {
     setLoadError('')
@@ -173,7 +176,7 @@ export default function BookDetail() {
 
   return (
     <div className="page book-detail-page">
-      <nav aria-label="Breadcrumb" className="font-ui text-sm mb-6"><Link to={libraryFrom} className="underline">Library</Link><span aria-hidden="true"> / </span><span>{book.title}</span></nav>
+      <nav aria-label="Breadcrumb" className="font-ui text-sm mb-6"><Link to={libraryFrom} className="underline">{libraryName}</Link><span aria-hidden="true"> / </span><span>{book.title}</span></nav>
       <header className="book-identity mb-6">
         <BookCover book={book} />
         <div className="min-w-0">
@@ -185,6 +188,7 @@ export default function BookDetail() {
           <div className="flex gap-2 flex-wrap">
             <Link to={`/reading/${book.id}`} className="btn btn-primary">{book.reading_status === 'in-progress' ? 'Continue reading session' : 'Start reading session'}</Link>
             <Link to={`/reading/${book.id}#reading-note`} className="btn btn-secondary">Add note</Link>
+            {isLogos(book) && logosOpenUrl(book) && <a href={logosOpenUrl(book)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Open in Logos</a>}
             {!editing && <button className="btn btn-secondary" onClick={()=>setEditing(true)}>Edit metadata</button>}
           </div>
         </div>
@@ -316,7 +320,7 @@ export default function BookDetail() {
           {tab==='highlights' && <Quotations key={book.id} bookId={book.id} embedded/>}
           {tab==='scripture' && <><h2>Related Scripture</h2><p className="text-muted">References from your linked reading notes.</p>{notes.filter(note=>note.ref).map(note=><div key={note.id} className="flex flex-col gap-2 py-3">{scriptureUrl(note.ref) ? <Link to={scriptureUrl(note.ref)} className="underline">{note.ref}</Link> : <span>{note.ref}</span>}<Link to={`/notebook/${note.id}`} className="font-ui text-sm underline">From {note.title || 'Untitled note'}</Link></div>)}{!notes.some(note=>note.ref) && <p>No Scripture references have been linked through your notes yet.</p>}</>}
           {tab==='doctrine' && <><h2>Doctrine Check</h2><p className="reading-prose">This is an AI-generated assessment. Scripture and the leading of the Holy Spirit are the final authority.</p>{check ? <><AssessmentBadge assessment={check} title={book.title} state={location.state} /><p className="reading-prose">{check.summary}</p><CreationAssessment value={check.creation_view}/><Link to={`/checks/${check.id}`} className="btn btn-secondary self-start">Read the full assessment</Link>{check.created_at && <p className="card-meta">Assessed {new Date(check.created_at).toLocaleDateString()}</p>}</> : contextError ? <p>Retry loading assessment information before running another check.</p> : <><p>This book has not been assessed.</p><button className="btn btn-secondary self-start" onClick={handleCheck} disabled={checking}>{checking ? 'Checking…':'Check this book'}</button></>}</>}
-          {tab==='details' && <><h2>Details</h2><dl className="book-facts">{[['Publisher',book.publisher],['Published',book.pub_date],['ISBN',book.isbn],['Pages',book.pages],['Category',primaryCategory(book)],['Tradition',book.tradition],['Location',book.location],['Date Added',book.created_at ? new Date(book.created_at).toLocaleDateString() : null]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl><button className="btn btn-secondary self-start mt-4" onClick={()=>setEditing(true)}>Edit metadata</button><button className="btn btn-ghost self-start" onClick={handleDelete}>Remove from Library</button></>}
+          {tab==='details' && <><h2>Details</h2><dl className="book-facts">{[...(isLogos(book) ? [['Logos resource',book.logos_resource_id],['Resource type',book.logos?.type],['Series',book.logos?.series],['License',book.logos?.license]] : []),['Publisher',book.publisher],['Published',book.pub_date],['ISBN',book.isbn],['Pages',book.pages],['Category',primaryCategory(book)],['Tradition',book.tradition],['Location',book.location],['Date Added',book.created_at ? new Date(book.created_at).toLocaleDateString() : null]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl><button className="btn btn-secondary self-start mt-4" onClick={()=>setEditing(true)}>Edit metadata</button><button className="btn btn-ghost self-start" onClick={handleDelete}>Remove from Library</button></>}
         </section>
       </>}
       {showCoverPicker && <ChangeCoverDialog isbn={form.isbn.trim()} currentUrl={form.cover_url} onSelect={url=>{setForm({...form,cover_url:url});setShowCoverPicker(false)}} onClose={()=>setShowCoverPicker(false)} />}

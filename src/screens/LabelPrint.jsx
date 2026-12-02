@@ -49,7 +49,7 @@ export default function LabelPrint() {
 
   useEffect(() => {
     let active = true
-    supabase.from('books').select('id,title,author,isbn,pub_date,shelf_category,shelf_subcategory,shelf_author').eq('user_id', user.id)
+    supabase.from('books').select('id,title,author,isbn,pub_date,shelf_category,shelf_subcategory,shelf_author').eq('user_id', user.id).eq('format', 'print')
       .then(({ data, error: e }) => { if (!active) return; if (e) setError('Your books could not be loaded. Reload to try again.'); else setBooks(data || []) })
     Promise.all([loadVerdictRules(user.id), loadChecksByIsbn()])
       .then(([r, c]) => { if (active) { setRules(r); setChecks(c) } })

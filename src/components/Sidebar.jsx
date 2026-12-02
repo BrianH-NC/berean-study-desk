@@ -22,6 +22,7 @@ export const MORE = [
   { to: '/dgroup', label: 'D-Group', icon: Users },
   { to: '/reading-plans', label: 'Reading plans', icon: CalendarDays },
   { to: '/reading', label: 'Reading now', icon: BookOpenText },
+  { to: '/logos', label: 'Logos Library', icon: LibraryBig },
   { to: '/topics', label: 'Topics', icon: Tags },
   { to: '/quotations', label: 'Quotations', icon: Quote },
   { to: '/study-tools', label: 'Review & memorize', icon: RotateCcw },

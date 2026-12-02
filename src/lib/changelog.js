@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.23.0',
+    date: '2026-12-01',
+    title: 'Logos Library',
+    changes: [
+      { kind: 'new', text: 'A separate Logos Library holds your Logos Bible Software resources. Import the CSV from Logos (Library › Export library) and each resource is filed into the same categories and shelf order as your printed books: commentaries by Bible book in canonical order, then by author. Lexicons, journals and Logos tools get shelves of their own.' },
+      { kind: 'new', text: 'Mark a Logos resource Reading, To Read or Finished right from the list. Reading resources appear under Continue reading and on Today, and you can build a reading plan or take notes on them like any book.' },
+      { kind: 'new', text: 'Each resource has an Open in Logos button, and you can change its category from its page. Importing a newer export adds new resources and refreshes details without touching your reading status or notes.' },
+    ],
+  },
+  {
     version: '1.22.0',
     date: '2026-11-29',
     title: 'Podcasts library',

@@ -10,7 +10,7 @@ import { normalizeISBN } from './isbn.js'
 const sub = (key, code, name) => ({ key, code, name })
 
 // Full Protestant canon in canonical order, for commentaries and book studies.
-const CANON = [
+export const CANON_BOOKS = [
   ['gen', 'GEN', 'Genesis'], ['exod', 'EXOD', 'Exodus'], ['lev', 'LEV', 'Leviticus'], ['num', 'NUM', 'Numbers'], ['deut', 'DEUT', 'Deuteronomy'],
   ['josh', 'JOSH', 'Joshua'], ['judg', 'JUDG', 'Judges'], ['ruth', 'RUTH', 'Ruth'], ['1sam', '1 SAM', '1 Samuel'], ['2sam', '2 SAM', '2 Samuel'],
   ['1kgs', '1 KGS', '1 Kings'], ['2kgs', '2 KGS', '2 Kings'], ['1chr', '1 CHR', '1 Chronicles'], ['2chr', '2 CHR', '2 Chronicles'], ['ezra', 'EZRA', 'Ezra'],
@@ -33,7 +33,7 @@ const COMM_GROUPS = [
   ['1cor', sub('cor', 'COR', 'Corinthians')],
   ['phil', sub('phil_phlm', 'PHIL–PHLM', 'Philippians–Philemon')],
 ]
-const commentarySubs = CANON.flatMap(([key, code, name]) => [sub(key, code, name), ...COMM_GROUPS.filter(([anchor]) => anchor === key).map(([, g]) => g)])
+const commentarySubs = CANON_BOOKS.flatMap(([key, code, name]) => [sub(key, code, name), ...COMM_GROUPS.filter(([anchor]) => anchor === key).map(([, g]) => g)])
 
 export const SHELF_TAXONOMY = [
   { key: 'bible', code: 'BIBLE', name: 'Bibles & translations', subs: [sub('kjv', 'KJV', 'King James Version'), sub('csb', 'CSB', 'Christian Standard Bible'), sub('phillips', 'PHILLIPS', 'J. B. Phillips New Testament'), sub('esv', 'ESV', 'English Standard Version'), sub('nasb', 'NASB', 'New American Standard Bible'), sub('nkjv', 'NKJV', 'New King James Version'), sub('niv', 'NIV', 'New International Version'), sub('nlt', 'NLT', 'New Living Translation')] },
@@ -50,7 +50,31 @@ export const SHELF_TAXONOMY = [
   { key: 'lit', code: 'LIT', name: 'Christian fiction & collected works', subs: [sub('fiction', 'FICTION', 'Fiction'), sub('collected', 'COLLECTED', 'Collected works')] },
 ]
 
-const CATEGORY = new Map(SHELF_TAXONOMY.map((c, rank) => [c.key, { ...c, rank, subIndex: new Map(c.subs.map((s, r) => [s.key, { ...s, rank: r }])) }]))
+// Digital-only additions for resources that rarely sit on a physical shelf
+// (Logos lexicons, journals, datasets). Each sub is placed after an existing
+// one (or first) so the merged order still reads like the physical shelves.
+// Physical label pickers keep SHELF_TAXONOMY; the Logos Library uses
+// LIBRARY_TAXONOMY, and lookups and shelf order understand both.
+const DIGITAL_SUBS = {
+  bible: [['nlt', sub('other', 'OTHER', 'Other translations & versions')], ['other', sub('original', 'ORIGINAL', 'Original-language texts & manuscripts')], ['original', sub('study', 'STUDY', 'Study Bibles & Bible notes')]],
+  ref: [['geog', sub('dict', 'DICT', 'Dictionaries, encyclopedias & handbooks')], ['dict', sub('tools', 'TOOLS', 'Concordances, harmonies & indexes')]],
+  comm: [[null, sub('whole', 'WHOLE BIBLE', 'Whole-Bible & multi-book commentaries')]],
+  bib: [[null, sub('intro', 'INTRO', 'Introductions & surveys')], ['lang', sub('lexicons', 'LEXICONS', 'Lexicons, grammars & language tools')]],
+  doct: [[null, sub('systematic', 'SYSTEMATIC', 'Systematic & biblical theology')]],
+  church: [['church_life', sub('preaching', 'PREACHING', 'Preaching, pastoral ministry & counseling')]],
+  dev: [['sermons', sub('helps', 'SERMON HELPS', 'Sermon outlines, illustrations & quotations')]],
+}
+const DIGITAL_CATEGORIES = [
+  { key: 'per', code: 'PER', name: 'Journals & magazines', subs: [sub('journals', 'JOURNALS', 'Journals'), sub('magazines', 'MAGAZINES', 'Magazines')], digital: true },
+  { key: 'tools', code: 'TOOLS', name: 'Logos courses, media & tools', subs: [sub('courses', 'COURSES', 'Courses & lectures'), sub('media', 'MEDIA', 'Media collections'), sub('software', 'SOFTWARE', 'Interactives, datasets & manuals')], digital: true },
+]
+export const LIBRARY_TAXONOMY = [...SHELF_TAXONOMY.map(c => {
+  const subs = [...c.subs]
+  for (const [after, s] of DIGITAL_SUBS[c.key] || []) subs.splice(after ? subs.findIndex(x => x.key === after) + 1 : 0, 0, { ...s, digital: true })
+  return { ...c, subs }
+}), ...DIGITAL_CATEGORIES]
+
+const CATEGORY = new Map(LIBRARY_TAXONOMY.map((c, rank) => [c.key, { ...c, rank, subIndex: new Map(c.subs.map((s, r) => [s.key, { ...s, rank: r }])) }]))
 
 export function shelfCategory(key) { return CATEGORY.get(key) || null }
 export function shelfSubcategory(categoryKey, subKey) { return CATEGORY.get(categoryKey)?.subIndex.get(subKey) || null }

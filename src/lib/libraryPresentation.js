@@ -1,7 +1,8 @@
 import { extractSortLastName } from './authorSort.js'
-import { sortShelfOrder } from './shelfLabels.js'
+import { shelfCategory, sortShelfOrder } from './shelfLabels.js'
 
-export function primaryCategory(book) { return book.tags?.[0] || 'Uncategorized' }
+// Logos resources are filed by their shelf category rather than a tag.
+export function primaryCategory(book) { return book.format === 'logos' ? shelfCategory(book.shelf_category)?.name || 'Uncategorized' : book.tags?.[0] || 'Uncategorized' }
 export function readingProgress(book) {
   if (book.reading_status === 'read') return 100
   if (!(book.pages > 0)) return null

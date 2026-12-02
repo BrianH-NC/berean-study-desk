@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { authorSurnames, buildLibraryIndex, filterItems, groupItems, matchItem, recommendedForBook, statusMap, summarize, surnameKey, workKey } from './readingLists.js'
+import { authorSurnames, booksOnList, buildLibraryIndex, filterItems, groupItems, matchItem, recommendedForBook, statusMap, summarize, surnameKey, workKey } from './readingLists.js'
 
 const item = (over) => ({ id: over.title, author_surname: 'Hamilton', series: null, bible_books: [], bible_scope: null, is_first_pick: false, levels: [], section: 'Old Testament', ...over })
 
@@ -100,4 +100,19 @@ test('items are grouped under their heading in list order', () => {
     item({ id: '3', title: 'C', subsection: 'Books', topic: 'Exodus' }),
   ])
   assert.deepEqual(groups.map((g) => [g.topic, g.items.length]), [['Genesis', 2], ['Exodus', 1]])
+})
+
+test('booksOnList marks confident matches only, with first picks and sections', () => {
+  const books = [
+    { id: 'logos1', title: 'The Message of Deuteronomy: Not by Bread Alone', author: 'Raymond Brown' },
+    { id: 'logos2', title: 'Isaiah–Ezekiel', author: 'Iain M. Duguid' },
+  ]
+  const items = [
+    { id: 1, title: 'The Message of Deuteronomy', author: 'Raymond Brown', section: 'Old Testament', is_first_pick: false },
+    { id: 2, title: 'The Message of Deuteronomy', author: 'Raymond Brown', section: 'Pentateuch', is_first_pick: true },
+    { id: 3, title: 'Ezekiel', author: 'Iain M. Duguid', section: 'Prophets', is_first_pick: true },
+  ]
+  const marks = booksOnList(items, books)
+  assert.deepEqual(marks.get('logos1'), { firstPick: true, sections: ['Old Testament', 'Pentateuch'] })
+  assert.equal(marks.has('logos2'), false)
 })

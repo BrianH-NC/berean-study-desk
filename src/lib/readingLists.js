@@ -170,3 +170,20 @@ export function recommendedForBook(items, bibleBook, statuses) {
 
 export const levelLabel = (code, legend = {}) => legend[String(code).toUpperCase()]?.label || code
 export const citation = (item) => [item.publisher, item.pub_year].filter(Boolean).join(', ')
+
+// The reverse view: which of the reader's books a list names, for marking
+// them in a library. Only confident ("owned") matches count. Returns
+// bookId -> { firstPick, sections } across every entry that matched.
+export function booksOnList(items, books) {
+  const statuses = statusMap(items, buildLibraryIndex(books, []))
+  const marks = new Map()
+  for (const item of items) {
+    const s = statuses.get(item.id)
+    if (s?.status !== 'owned') continue
+    const mark = marks.get(s.book.id) || { firstPick: false, sections: [] }
+    mark.firstPick ||= !!item.is_first_pick
+    if (item.section && !mark.sections.includes(item.section)) mark.sections.push(item.section)
+    marks.set(s.book.id, mark)
+  }
+  return marks
+}

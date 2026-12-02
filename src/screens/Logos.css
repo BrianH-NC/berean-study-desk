@@ -30,3 +30,5 @@
   .logos-row { flex-direction: column; align-items: stretch; }
   .logos-row-actions { justify-content: flex-start; }
 }
+.logos-list-badge { display: inline-block; margin: 2px 6px 2px 0; padding: 1px 8px; border: 1px solid var(--bsd-forest); border-radius: 999px; color: var(--bsd-forest); font: 600 11px Inter, sans-serif; text-decoration: none; }
+.logos-list-badge:hover { background: var(--bsd-selected); }

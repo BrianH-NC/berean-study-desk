@@ -4,6 +4,15 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.24.0',
+    date: '2026-12-02',
+    title: 'Akin Library in your Logos Library',
+    changes: [
+      { kind: 'new', text: 'Logos resources that are also on the Akin Library list now carry an Akin Library badge, with a star for Akin’s first picks. Filter the Logos Library to show only those, or only the first picks.' },
+      { kind: 'new', text: 'On the Akin Library list, books you own in Logos now say In Logos instead of In your library.' },
+    ],
+  },
+  {
     version: '1.23.0',
     date: '2026-12-01',
     title: 'Logos Library',

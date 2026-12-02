@@ -35,7 +35,7 @@ function Row({ item, status, legend, busy, onWish, onOwn }) {
         </div>
       </div>
       <div className="rl-side">
-        {state === 'owned' && <Link to={`/shelf/${book.id}`} className="tag tag-accent">In your library</Link>}
+        {state === 'owned' && <Link to={`/shelf/${book.id}`} className="tag tag-accent">{book.format === 'logos' ? 'In Logos' : 'In your library'}</Link>}
         {state === 'wishlist' && <Link to="/shelf/wishlist" className="tag tag-neutral">On your wishlist</Link>}
         {state === 'maybe' && <span className="card-meta">Maybe in your library: <Link to={`/shelf/${book.id}`}>{book.title}</Link></span>}
         {state !== 'owned' && (
@@ -70,7 +70,7 @@ export default function ReadingLists() {
   useEffect(() => {
     let active = true
     setError('')
-    Promise.all([loadLists(), ownedRows('books', user.id, 'id,title,author'), ownedRows('wishlist', user.id, 'id,title,author')])
+    Promise.all([loadLists(), ownedRows('books', user.id, 'id,title,author,format'), ownedRows('wishlist', user.id, 'id,title,author')])
       .then(([l, b, w]) => { if (active) { setLists(l); setBooks(b); setWishlist(w) } })
       .catch((e) => { if (active) setError(e.message || 'Could not load reading lists.') })
     return () => { active = false }

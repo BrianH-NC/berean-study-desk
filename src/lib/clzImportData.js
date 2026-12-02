@@ -2,7 +2,7 @@ import { supabase } from './supabase'
 import { blankPatch } from './clzImport'
 export async function loadImportBooks(userId,client=supabase){
  const result=[]
- for(let from=0;;from+=500){const {data,error}=await client.from('books').select('*').eq('user_id',userId).order('id').range(from,from+499);if(error)throw error;result.push(...data);if(data.length<500)return result}
+ for(let from=0;;from+=500){const {data,error}=await client.from('books').select('*').eq('user_id',userId).eq('format','print').order('id').range(from,from+499);if(error)throw error;result.push(...data);if(data.length<500)return result}
 }
 export async function fillBookBlanks(userId,id,incoming,fields,client=supabase){
  const {data:book,error}=await client.from('books').select('*').eq('user_id',userId).eq('id',id).single()

@@ -8,6 +8,7 @@ import { createEntry, listEntriesForBook, formatEntryNum } from '../lib/entries'
 import { stanceClass } from '../lib/stance'
 import DigitalBookReader from '../components/DigitalBookReader'
 import UploadBookButton from '../components/UploadBookButton'
+import { ownedRows } from '../lib/dailyStudyData'
 
 const statusLabel = value => ({'in-progress':'Reading',read:'Completed',unread:'To Read',reference:'Reference',paused:'Paused'}[value] || 'To Read')
 function Cover({book}) { return <div className="reading-cover">{book.cover_url ? <img src={book.cover_url} alt="" loading="lazy"/> : <><BookOpen aria-hidden="true"/><span>{book.title}</span></>}</div> }
@@ -35,15 +36,15 @@ export default function Reading() {
   const [saving, setSaving] = useState(false)
   const [query,setQuery] = useState('')
   const [filter,setFilter] = useState('all')
+  const [source,setSource] = useState('all')
+  const [shown,setShown] = useState(60)
 
   useEffect(() => {
     if (bookId) return
-    supabase
-      .from('books')
-      .select('id, title, author, cover_url, reading_status')
-      .eq('user_id', user.id)
-      .order('title')
-      .then(({ data }) => setCandidates(data || []))
+    // Paged: printed books plus a Logos library can pass the 1,000-row cap.
+    ownedRows('books', user.id, 'id, title, author, cover_url, reading_status, format')
+      .then(rows => setCandidates(rows.sort((a, b) => (a.title || '').localeCompare(b.title || ''))))
+      .catch(() => setCandidates([]))
   }, [bookId, user.id])
 
   useEffect(() => {
@@ -115,13 +116,13 @@ export default function Reading() {
   if (!bookId) {
     const all=candidates || []
     const inProgress=all.filter(b=>b.reading_status==='in-progress')
-    const matching=all.filter(b=>(filter==='all'||statusLabel(b.reading_status)===filter)&&`${b.title} ${b.author||''}`.toLowerCase().includes(query.trim().toLowerCase()))
+    const matching=all.filter(b=>(filter==='all'||statusLabel(b.reading_status)===filter)&&(source==='all'||(b.format||'print')===source)&&`${b.title} ${b.author||''}`.toLowerCase().includes(query.trim().toLowerCase()))
     return <div className="page reading-page">
       <header className="reading-heading"><div><h1>Reading Now</h1></div><Link to="/shelf" className="btn btn-secondary"><LibraryBig size={17}/>My Library</Link></header>
 
       {candidates===null?<p role="status" className="card">Loading your reading list…</p>:!all.length?<section className="card reading-empty"><LibraryBig size={32}/><h2>Your next chapter starts here</h2><p>Add a printed book to your Library, or upload a PDF or EPUB from the Library.</p><Link to="/shelf/add" className="btn btn-primary">Add your first book</Link></section>:<>
       <section className="reading-continue"><div className="reading-section-title"><h2>Continue reading</h2><span>{inProgress.length} {inProgress.length===1?'book':'books'}</span></div>{inProgress.length?<div className="reading-book-grid">{inProgress.map(b=><article className="card reading-book-card" key={b.id}><Cover book={b}/><div><span className="reading-status">Reading</span><h3>{b.title}</h3><p>{b.author}</p><button className="btn btn-primary" onClick={()=>handleStart(b)}>Continue <ArrowRight size={16}/></button><Link className="reading-details" to={`/shelf/${b.id}`}>Book details</Link></div></article>)}</div>:<div className="card reading-empty"><BookOpen size={28}/><h3>Choose something to read</h3><p>Start a session from your Library below. Your current books will appear here.</p></div>}</section>
-      <section className="reading-browse"><div className="reading-section-title"><h2>Find your next read</h2><Link to="/shelf/add">Add books →</Link></div><div className="reading-toolbar"><label className="reading-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Search reading list" placeholder="Search by title or author…" value={query} onChange={e=>setQuery(e.target.value)}/></label><label>Show<select className="input" value={filter} onChange={e=>setFilter(e.target.value)}>{['all','Reading','To Read','Completed','Reference','Paused'].map(v=><option key={v} value={v}>{v==='all'?'All books':v}</option>)}</select></label></div><p className="card-meta" role="status">{matching.length} {matching.length===1?'book':'books'}</p><div className="reading-library-list">{matching.map(b=><article key={b.id} className="reading-library-row"><Cover book={b}/><div><h3><Link to={`/shelf/${b.id}`}>{b.title}</Link></h3><p>{b.author}</p><span className="reading-status">{statusLabel(b.reading_status)}</span></div><button className="btn btn-secondary" onClick={()=>handleStart(b)}>{b.reading_status==='in-progress'?'Continue':'Start reading'}<ArrowRight size={16}/></button></article>)}</div>{!matching.length&&<div className="card reading-empty"><h3>No matching books</h3><p>Try a different title, author, or reading status.</p><button className="btn btn-secondary" onClick={()=>{setQuery('');setFilter('all')}}>Clear filters</button></div>}</section>
+      <section className="reading-browse"><div className="reading-section-title"><h2>Find your next read</h2><Link to="/shelf/add">Add books →</Link></div><div className="reading-toolbar"><label className="reading-search"><Search size={18} aria-hidden="true"/><input type="search" aria-label="Search reading list" placeholder="Search by title or author…" value={query} onChange={e=>{setQuery(e.target.value);setShown(60)}}/></label><label>Library<select className="input" value={source} onChange={e=>{setSource(e.target.value);setShown(60)}}><option value="all">All libraries</option><option value="print">Printed books</option><option value="logos">Logos</option></select></label><label>Show<select className="input" value={filter} onChange={e=>{setFilter(e.target.value);setShown(60)}}>{['all','Reading','To Read','Completed','Reference','Paused'].map(v=><option key={v} value={v}>{v==='all'?'All books':v}</option>)}</select></label></div><p className="card-meta" role="status">{matching.length} {matching.length===1?'book':'books'}</p><div className="reading-library-list">{matching.slice(0,shown).map(b=><article key={b.id} className="reading-library-row"><Cover book={b}/><div><h3><Link to={`/shelf/${b.id}`}>{b.title}</Link></h3><p>{b.author}</p><span className="reading-status">{statusLabel(b.reading_status)}</span>{b.format==='logos'&&<span className="reading-status reading-source">Logos</span>}</div><button className="btn btn-secondary" onClick={()=>handleStart(b)}>{b.reading_status==='in-progress'?'Continue':'Start reading'}<ArrowRight size={16}/></button></article>)}</div>{matching.length>shown&&<button className="btn btn-secondary" onClick={()=>setShown(n=>n+60)}>Show more ({matching.length-shown} remaining)</button>}{!matching.length&&<div className="card reading-empty"><h3>No matching books</h3><p>Try a different title, author, or reading status.</p><button className="btn btn-secondary" onClick={()=>{setQuery('');setFilter('all');setSource('all')}}>Clear filters</button></div>}</section>
       <details className="upload-disclosure"><summary>Add a digital book or find free books</summary><UploadBookButton userId={user.id}/></details>
       <section className="reading-banner"><div><BookOpen aria-hidden="true" size={32}/><h2>Make room for a good book.</h2><p>Pick up where you left off, with a place to gather your thoughts as you read.</p></div><div className="reading-counts"><div><strong>{candidates===null?'—':inProgress.length}</strong><span>Currently reading</span></div><div><strong>{candidates===null?'—':all.filter(b=>b.reading_status==='read').length}</strong><span>Completed</span></div></div></section>
       </>}

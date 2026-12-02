@@ -23,7 +23,7 @@ export default function DoctrineRules() {
     try {
       const [r, b, c] = await Promise.all([
         loadVerdictRules(user.id),
-        supabase.from('books').select('id,title,author,isbn,shelf_author').eq('user_id', user.id).order('title').then(({ data, error: e }) => { if (e) throw e; return data || [] }),
+        supabase.from('books').select('id,title,author,isbn,shelf_author').eq('user_id', user.id).eq('format', 'print').order('title').then(({ data, error: e }) => { if (e) throw e; return data || [] }),
         loadChecksByIsbn().catch(() => ({})),
       ])
       setRules(r); setBooks(b); setChecks(c); setError('')

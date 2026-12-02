@@ -25,6 +25,8 @@ import Entry from './screens/Entry'
 import Reading from './screens/Reading'
 const FreeBooks = lazy(() => import('./screens/FreeBooks'))
 const ReadingLists = lazy(() => import('./screens/ReadingLists'))
+const LogosLibrary = lazy(() => import('./screens/LogosLibrary'))
+const LogosImport = lazy(() => import('./screens/LogosImport'))
 import BibleStudy from './screens/BibleStudy'
 import NotesTrash from './screens/NotesTrash'
 import StudySessions from './screens/StudySessions'
@@ -74,6 +76,8 @@ function ProtectedLayout() {
           <Route path="/shelf/labels/review" element={<LabelReview />} />
           <Route path="/shelf/doctrine-rules" element={<DoctrineRules />} />
           <Route path="/shelf/:id" element={<BookDetail />} />
+          <Route path="/logos" element={<LogosLibrary />} />
+          <Route path="/logos/import" element={<LogosImport />} />
           <Route path="/checks" element={<DoctrineCheckIndex />} />
           <Route path="/checks/:id" element={<DoctrineCheckReport />} />
           <Route path="/notebook" element={<NotebookHome />} />

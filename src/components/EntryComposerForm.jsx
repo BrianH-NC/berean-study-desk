@@ -5,9 +5,9 @@ import '../screens/Notes.css'
 import './EntryComposerForm.css'
 import { useEffect, useMemo, useState } from 'react'
 import { Camera, ChevronDown, ChevronUp, Loader2, Maximize2, Minimize2, X } from 'lucide-react'
-import { supabase } from '../lib/supabase'
 import { createEntry, updateEntry, setRelated, listEntries, formatEntryNum, nextGapNumber, nextSuffixedNumber } from '../lib/entries'
 import { uploadEntryPhoto } from '../lib/entryPhotos'
+import { ownedRows } from '../lib/dailyStudyData'
 
 // The full original digging-deep-notebook composer, ported and extended for
 // BSD: Title/Reference/Topics/Body (with an insert-reference quick action),
@@ -56,12 +56,10 @@ export default function EntryComposerForm({ userId, initial, initialRelated, pre
 
   useEffect(() => {
     listEntries(userId, true).then(setAllEntries).catch(err=>setError(err.message))
-    supabase
-      .from('books')
-      .select('id, title')
-      .eq('user_id', userId)
-      .order('title')
-      .then(({ data }) => setMyBooks(data || []))
+    // Paged: printed books plus a Logos library can pass the 1,000-row cap.
+    ownedRows('books', userId, 'id, title, format')
+      .then(rows => setMyBooks(rows.sort((a, b) => (a.title || '').localeCompare(b.title || ''))))
+      .catch(() => setMyBooks([]))
   }, [userId])
 
   const relatedSuggestions = useMemo(() => {

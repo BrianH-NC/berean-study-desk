@@ -11,6 +11,7 @@ export default function QuotationBookPicker({ books, value, onChange, label = 'B
   const terms = query.toLowerCase().trim().split(/\s+/).filter(Boolean)
   const matches = books.filter(book => terms.every(term => `${book.title} ${book.author || ''}`.toLowerCase().includes(term)))
     .sort((a, b) => a.title.localeCompare(b.title))
+    .slice(0, 100) // a Logos library adds thousands; keep the list quick and ask for more letters
   useEffect(() => { if(open) list.current?.querySelector(`[id="${id}-${active}"]`)?.scrollIntoView({block:'nearest'}) }, [active,open,id])
   function choose(book) { onChange(book.id); setOpen(false); setQuery(''); setActive(-1) }
   return <div className="quotation-book-picker" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false) }}>
@@ -30,7 +31,7 @@ export default function QuotationBookPicker({ books, value, onChange, label = 'B
     {open && !disabled && <div ref={list} className="quotation-book-results" id={`${id}-list`} role="listbox" aria-label={label}>
       {matches.map((book, index) => <div key={book.id} id={`${id}-${index}`} role="option" aria-selected={index === active} className={index === active ? 'active' : ''}
         onMouseDown={event => event.preventDefault()} onClick={() => choose(book)} onMouseEnter={() => setActive(index)}>
-        <strong>{book.title}</strong>{book.author && <small>{book.author}</small>}
+        <strong>{book.title}</strong>{(book.author || book.format === 'logos') && <small>{[book.format === 'logos' && 'Logos', book.author].filter(Boolean).join(' · ')}</small>}
       </div>)}
       {!matches.length && <p role="status">No matching books in your library.</p>}
     </div>}

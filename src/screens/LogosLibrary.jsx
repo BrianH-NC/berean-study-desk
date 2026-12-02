@@ -8,8 +8,11 @@ import { supabase } from '../lib/supabase'
 import { LIBRARY_TAXONOMY, shelfCategory, shelfSubcategory, sortShelfOrder } from '../lib/shelfLabels'
 import { sortLibrary } from '../lib/libraryPresentation'
 import { logosOpenUrl } from '../lib/logosLibrary'
+import BookCover from '../components/BookCover'
+import { loadListItems, loadLists } from '../lib/readingListsData'
+import { booksOnList } from '../lib/readingLists'
 
-const COLUMNS = 'id,title,author,publisher,pub_date,reading_status,completed_at,shelf_category,shelf_subcategory,shelf_author,logos,logos_resource_id,created_at,updated_at,subjects'
+const COLUMNS = 'id,cover_url,title,author,publisher,pub_date,reading_status,completed_at,shelf_category,shelf_subcategory,shelf_author,logos,logos_resource_id,created_at,updated_at,subjects'
 const STATUSES = [['unread', 'To Read'], ['in-progress', 'Reading'], ['read', 'Finished'], ['reference', 'Reference'], ['paused', 'Paused']]
 const PAGE = 60
 
@@ -30,12 +33,14 @@ export default function LogosLibrary() {
   const [books, setBooks] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [saveError, setSaveError] = useState('')
+  const [readingLists, setReadingLists] = useState([])
   const q = params.get('q') || ''
   const cat = params.get('cat') || ''
   const sub = params.get('sub') || ''
   const type = params.get('type') || ''
   const status = params.get('status') || ''
   const license = params.get('license') || ''
+  const onList = params.get('list') || ''
   const sort = ['shelf', 'title', 'author', 'recent'].includes(params.get('sort')) ? params.get('sort') : 'shelf'
   const limit = Math.max(PAGE, Number(params.get('limit')) || PAGE)
 
@@ -50,6 +55,13 @@ export default function LogosLibrary() {
     .then(rows => { setBooks(rows); setLoadError('') })
     .catch(() => setLoadError('Your Logos Library could not be loaded. Please try again.')), [user.id])
   useEffect(() => { void load() }, [load])
+  // Curated reading lists (the Akin Library): their entries, matched against these resources below.
+  useEffect(() => {
+    let active = true
+    loadLists().then(lists => Promise.all(lists.map(async list => ({ list, items: await loadListItems(list.id) }))))
+      .then(rows => { if (active) setReadingLists(rows) }).catch(() => {})
+    return () => { active = false }
+  }, [])
 
   async function setStatus(book, value) {
     setSaveError('')
@@ -60,6 +72,10 @@ export default function LogosLibrary() {
   }
 
   const all = useMemo(() => books || [], [books])
+  const listMarks = useMemo(() => readingLists.map(({ list, items }) => ({ list, marks: booksOnList(items, all) })), [readingLists, all])
+  const marksFor = id => listMarks.flatMap(({ list, marks }) => marks.has(id) ? [{ list, ...marks.get(id) }] : [])
+  const [listSlug, listFirst] = onList.split(':')
+  const listFilter = listMarks.find(({ list }) => list.slug === listSlug)?.marks
   const types = useMemo(() => [...new Set(all.map(b => b.logos?.type).filter(Boolean))].sort(), [all])
   const counts = useMemo(() => {
     const c = {}
@@ -72,11 +88,12 @@ export default function LogosLibrary() {
       (!cat || b.shelf_category === cat) && (!sub || b.shelf_subcategory === sub) &&
       (!type || b.logos?.type === type) && (!license || b.logos?.license === license) &&
       (!status || b.reading_status === status) &&
+      (!onList || (listFilter?.has(b.id) && (listFirst !== 'first' || listFilter.get(b.id).firstPick))) &&
       (!terms.length || terms.every(t => `${b.title} ${b.author || ''} ${b.logos?.series || ''} ${b.logos?.abbreviation || ''} ${b.shelf_author || ''} ${(b.subjects || []).join(' ')}`.toLowerCase().includes(t))))
     if (sort === 'shelf') return sortShelfOrder(rows)
     return sortLibrary(rows, sort, 'asc')
-  }, [all, q, cat, sub, type, license, status, sort])
-  const hasFilters = q || cat || sub || type || status || license
+  }, [all, q, cat, sub, type, license, status, sort, onList, listFilter, listFirst])
+  const hasFilters = q || cat || sub || type || status || license || onList
   const shown = filtered.slice(0, limit)
   const state = { libraryFrom: location.pathname + location.search }
   const category = shelfCategory(cat)
@@ -90,9 +107,11 @@ export default function LogosLibrary() {
       if (b.shelf_subcategory !== lastSub) { rows.push(<h3 key={`s-${b.shelf_category}-${b.shelf_subcategory}`} className="logos-sub-heading">{shelfSubcategory(b.shelf_category, b.shelf_subcategory)?.name || 'Other'} <span>({counts[`${b.shelf_category}/${b.shelf_subcategory}`] || 0})</span></h3>); lastSub = b.shelf_subcategory }
     }
     rows.push(<article key={b.id} className="logos-row">
+      <Link to={`/shelf/${b.id}`} state={state} className="logos-row-cover" tabIndex={-1} aria-hidden="true"><BookCover book={b} compact /></Link>
       <div className="logos-row-main">
         <h4><Link to={`/shelf/${b.id}`} state={state}>{b.title}</Link></h4>
         <p>{b.author || b.publisher || 'Unknown author'}</p>
+        {marksFor(b.id).map(m => <Link key={m.list.id} to={`/shelf/lists/${m.list.slug}`} className="logos-list-badge" title={`On the ${m.list.name}${m.firstPick ? ' as a first pick' : ''}: ${m.sections.join(', ')}`}>{m.firstPick ? '★ ' : ''}{m.list.name}</Link>)}
         <p className="card-meta">{[b.logos?.type, b.logos?.series, b.pub_date, b.logos?.license === 'Temporary' && 'Temporary license'].filter(Boolean).join(' · ')}{sort !== 'shelf' && <> · {shelfCategory(b.shelf_category)?.code} / {shelfSubcategory(b.shelf_category, b.shelf_subcategory)?.code}</>}</p>
       </div>
       <div className="logos-row-actions">
@@ -117,12 +136,13 @@ export default function LogosLibrary() {
         <select className="input" aria-label="Category" value={cat} onChange={e => update({ cat: e.target.value, sub: '' })}><option value="">All categories</option>{LIBRARY_TAXONOMY.map(c => counts[c.key] ? <option key={c.key} value={c.key}>{c.code} · {c.name} ({counts[c.key]})</option> : null)}</select>
         {category && <select className="input" aria-label="Subcategory" value={sub} onChange={e => update({ sub: e.target.value })}><option value="">All subcategories</option>{category.subs.map(s => counts[`${cat}/${s.key}`] ? <option key={s.key} value={s.key}>{s.name} ({counts[`${cat}/${s.key}`]})</option> : null)}</select>}
         <select className="input" aria-label="Resource type" value={type} onChange={e => update({ type: e.target.value })}><option value="">All resource types</option>{types.map(t => <option key={t} value={t}>{t}</option>)}</select>
+        {listMarks.map(({ list, marks }) => marks.size ? <select key={list.id} className="input" aria-label={list.name} value={listSlug === list.slug ? onList : ''} onChange={e => update({ list: e.target.value })}><option value="">{list.name}: any</option><option value={list.slug}>On the {list.name} ({marks.size})</option><option value={`${list.slug}:first`}>{list.name} first picks ({[...marks.values()].filter(m => m.firstPick).length})</option></select> : null)}
         <select className="input" aria-label="License" value={license} onChange={e => update({ license: e.target.value })}><option value="">Any license</option><option value="Permanent">Permanent</option><option value="Temporary">Temporary</option></select>
-        {hasFilters && <button className="btn btn-ghost" onClick={() => update({ q: '', cat: '', sub: '', type: '', status: '', license: '' })}>Clear</button>}
+        {hasFilters && <button className="btn btn-ghost" onClick={() => update({ q: '', cat: '', sub: '', type: '', status: '', license: '', list: '' })}>Clear</button>}
       </div>
       {!cat && !q && <nav className="logos-shelves" aria-label="Browse by category">{LIBRARY_TAXONOMY.map(c => counts[c.key] ? <button key={c.key} type="button" onClick={() => update({ cat: c.key, sub: '' })}><strong>{c.code}</strong><span>{c.name}</span><small>{counts[c.key]}</small></button> : null)}</nav>}
       <p className="card-meta" role="status">{filtered.length} {filtered.length === 1 ? 'resource' : 'resources'}{hasFilters ? ' · Filters active' : ''}</p>
-      {filtered.length ? <div className="logos-list">{rows}</div> : <section className="card"><h2>No matching resources</h2><button className="btn btn-secondary self-start" onClick={() => update({ q: '', cat: '', sub: '', type: '', status: '', license: '' })}>Clear filters</button></section>}
+      {filtered.length ? <div className="logos-list">{rows}</div> : <section className="card"><h2>No matching resources</h2><button className="btn btn-secondary self-start" onClick={() => update({ q: '', cat: '', sub: '', type: '', status: '', license: '', list: '' })}>Clear filters</button></section>}
       {filtered.length > limit && <button className="btn btn-secondary mt-4" onClick={() => update({ limit: String(limit + PAGE) })}>Show more ({filtered.length - limit} remaining)</button>}
     </>}
   </div>

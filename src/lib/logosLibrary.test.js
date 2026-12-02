@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bibleBooksFrom, classifyLogosResource, commentarySubFor, logosBookRow, logosFilingName, logosOpenUrl, naturalName, parseCsv, parseLogosExport } from './logosLibrary.js'
+import { bibleBooksFrom, logosCoverUrl, classifyLogosResource, commentarySubFor, logosBookRow, logosFilingName, logosOpenUrl, naturalName, parseCsv, parseLogosExport } from './logosLibrary.js'
 import { LIBRARY_TAXONOMY, SHELF_TAXONOMY, shelfSubcategory, sortShelfOrder } from './shelfLabels.js'
 
 const HEADER = 'Resource ID,Metadata Version,Metadata Language,Title,Logos Title,Abbreviated Title,Logos Abbreviated Title,Resource Type,Edition,Authors,My Tags,Community Tags,My Rating,Community Rating,Publishers,Publication Date,Electronic Publication Date,Series,Subjects,Languages,File Name,File Version,Last Updated,License'
@@ -83,4 +83,10 @@ test('physical taxonomy is unchanged; Library taxonomy adds Logos shelves', () =
 
 test('Open in Logos link', () => {
   assert.equal(logosOpenUrl({ logos_resource_id: 'LLS:EEC09SA' }), 'https://ref.ly/logosres/eec09sa')
+})
+
+test('cover image link from the resource ID', () => {
+  assert.equal(logosCoverUrl('LLS:EEC09SA'), 'https://covers.logoscdn.com/lls_eec09sa/cover.jpg')
+  assert.equal(logosCoverUrl('LLS:53.10.53'), 'https://covers.logoscdn.com/lls_53.10.53/cover.jpg')
+  assert.equal(logosCoverUrl(''), null)
 })

@@ -23,3 +23,5 @@
 .verse-parallel-list h3{font:600 13px Inter,sans-serif;margin:0 0 2px}.verse-parallel-list h3 abbr{text-decoration:none;color:var(--bsd-forest)}.verse-parallel-list h3 small{font-weight:400;opacity:.75}
 .verse-parallel-list p{font:16px/1.6 Literata,serif;margin:0}
 @media(max-width:600px){.interlinear-words button{min-width:64px;min-height:44px}}
+/* The drawer scrolls on its own; reaching its end must not scroll the passage behind it. */
+.word-study{overscroll-behavior:contain}

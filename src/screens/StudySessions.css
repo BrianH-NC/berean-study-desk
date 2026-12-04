@@ -24,9 +24,10 @@
 .session-note .notes-back {display:none}
 .session-note .notes-details-toggle {display:none}
 .bible-grid.is-session {grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-.is-session .bible-parallel {max-height:65vh;overflow:auto}
+/* Desktop only: below 1100px the passage and study sheet use one page scroll. */
+@media(min-width:1100px){.is-session .bible-parallel {max-height:65vh;overflow:auto}}
 .is-session .session-note {margin:0}
-.is-session .sermon-transcript {max-height:40vh;overflow:auto}
+@media(min-width:1100px){.is-session .sermon-transcript {max-height:40vh;overflow:auto}}
 .is-session .session-note{grid-column:2;grid-row:2}
 .is-session .bible-tools-column{grid-column:1;grid-row:2;display:flex;flex-direction:column}
 @media(max-width:760px){.bible-grid.is-session{grid-template-columns:minmax(0,1fr)}.is-session .session-note{grid-column:1;grid-row:2}.is-session .bible-tools-column{grid-column:1;grid-row:3}}

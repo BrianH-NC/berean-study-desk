@@ -4,6 +4,18 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.26.0',
+    date: '2026-12-03',
+    title: 'An easier Bible reader, especially on phones',
+    changes: [
+      { kind: 'improved', text: 'The Bible scrolls as one page. The chapter no longer sits in its own scrolling box, and neither does commentary, so your finger only ever moves one thing.' },
+      { kind: 'improved', text: 'A slim bar stays at the top while you read, with the previous and next chapter arrows, the book and chapter picker, the translation and a View menu. At the end of each chapter, buttons take you on to the next one or back to the last.' },
+      { kind: 'improved', text: 'On phones and tablets, Study opens cross references, commentary, sermons, notes and tools in a sheet that slides up over the text. Choosing Cross-refs on selected verses opens it straight to them, and following a reference closes it and takes you there.' },
+      { kind: 'improved', text: 'On phones, parallel translations read verse by verse: each verse in your reading translation with the others underneath, so there is no sideways scrolling.' },
+      { kind: 'improved', text: 'Parallel translations, highlights, Interlinear and Fullscreen now live together in the View menu, and buttons on the Bible page are bigger and easier to tap.' },
+    ],
+  },
+  {
     version: '1.25.0',
     date: '2026-12-02',
     title: 'D-Group guides: discussion questions instead of exercises',

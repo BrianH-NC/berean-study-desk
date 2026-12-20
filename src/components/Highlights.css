@@ -1,0 +1,53 @@
+/* Highlight picker, list and verse colors (palette in src/lib/highlightPalette.js) */
+.hl-swatch{display:inline-grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;border:2px solid}
+.hl-swatch.is-small{width:14px;height:14px;border-width:1.5px}
+.hl-picker{background:var(--bsd-surface);border:1px solid var(--bsd-border);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.16);padding:12px;width:min(340px,calc(100vw - 24px))}
+.hl-picker-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font:600 14px/1.4 Inter,sans-serif}
+.hl-choices{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.hl-choice{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 8px;border-radius:6px;border:1px solid transparent;text-align:left;font:500 14px/1.25 Inter,sans-serif;color:var(--bsd-charcoal)}
+.hl-choice small{display:block;font-weight:400;font-size:11px;color:var(--bsd-muted)}
+.hl-choice:hover,.hl-choice:focus-visible{background:var(--bsd-selected)}
+.hl-choice[aria-pressed=true]{border-color:var(--bsd-border);background:var(--bsd-selected)}
+.hl-picker-actions{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;padding-top:8px;border-top:1px solid var(--bsd-border)}
+.hl-picker-actions .btn{display:inline-flex;align-items:center;gap:6px;min-height:40px;font-size:13px}
+.hl-label-form label{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.hl-label-form .input{flex:1;min-height:40px}
+.hl-error{color:var(--verdict-concern-text);font:13px/1.5 Inter,sans-serif}
+.hl-list-dialog{width:min(560px,calc(100vw - 24px));max-height:min(720px,calc(100vh - 48px));border:1px solid var(--bsd-border);border-radius:10px;padding:16px;background:var(--bsd-surface);color:var(--bsd-charcoal)}
+.hl-list-dialog::backdrop{background:rgba(20,20,20,.35)}
+.hl-list-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.hl-list-head h2{font:600 20px/1.3 Literata,serif;margin:0}
+.hl-filter{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.hl-filter-chip{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:4px 10px;border:1px solid var(--bsd-border);border-radius:999px;font:500 13px/1.3 Inter,sans-serif;background:var(--bsd-surface)}
+.hl-filter-chip small{color:var(--bsd-muted)}
+.hl-filter-chip[aria-pressed=true]{border-color:var(--bsd-forest);background:var(--bsd-selected);color:var(--bsd-forest)}
+.hl-list{list-style:none;margin:0;padding:0}
+.hl-list button{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:8px;border-radius:6px;text-align:left;font:14px/1.4 Inter,sans-serif}
+.hl-list button:hover,.hl-list button:focus-visible{background:var(--bsd-selected)}
+.hl-list strong{font:600 15px/1.4 Literata,serif}
+.hl-list span:last-child{margin-left:auto;color:var(--bsd-muted);font-size:12px}
+.hl-empty{color:var(--bsd-muted);font:14px/1.6 Inter,sans-serif}
+.verse-hl{border-radius:3px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.verse-hl-green{background:#d9f0e1;box-shadow:0 0 0 2px #d9f0e1}
+.verse-hl-orange{background:#fbe4cf;box-shadow:0 0 0 2px #fbe4cf}
+.verse-hl-blue{background:#d8e8f7;box-shadow:0 0 0 2px #d8e8f7}
+.verse-hl-pink{background:#f8dbe6;box-shadow:0 0 0 2px #f8dbe6}
+.verse-hl-purple{background:#e7dff8;box-shadow:0 0 0 2px #e7dff8}
+.verse-hl-yellow{background:#fbefb8;box-shadow:0 0 0 2px #fbefb8}
+
+/* Book reader color choice */
+.hl-reader-colors{display:flex;flex-wrap:wrap;gap:4px;border:0;margin:0;padding:0;min-width:0}
+.hl-reader-colors legend{font:500 13px/1.4 Inter,sans-serif;margin-bottom:4px;padding:0}
+.hl-reader-color{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 10px;border:1px solid var(--bsd-border);border-radius:999px;font:13px/1.3 Inter,sans-serif;cursor:pointer;background:var(--bsd-surface)}
+.hl-reader-color input{position:absolute;opacity:0;width:1px;height:1px}
+.hl-reader-color:has(input:checked){border-color:var(--bsd-forest);background:var(--bsd-selected);font-weight:600}
+.hl-reader-color:has(input:focus-visible){outline:2px solid var(--bsd-forest);outline-offset:2px}
+.reader-highlights li{display:flex;align-items:center;gap:8px}
+
+/* A selected verse keeps its highlight color under the selection outline */
+.bible-verse-text .is-selected.verse-hl-green{background:#d9f0e1}
+.bible-verse-text .is-selected.verse-hl-orange{background:#fbe4cf}
+.bible-verse-text .is-selected.verse-hl-blue{background:#d8e8f7}
+.bible-verse-text .is-selected.verse-hl-pink{background:#f8dbe6}
+.bible-verse-text .is-selected.verse-hl-purple{background:#e7dff8}
+.bible-verse-text .is-selected.verse-hl-yellow{background:#fbefb8}

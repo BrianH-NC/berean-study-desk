@@ -5,6 +5,7 @@
 // those translations a capitalized He / His / Me / You in the middle of a sentence is marked too. At the start of a
 // sentence a capital tells us nothing, so pronouns there are left alone. This is a reading aid, not an analysis.
 import { wordParts } from './strongs.js'
+import { AUTO_HIGHLIGHT_DEFAULTS, normalizeAutoColors } from './highlightPalette.js'
 
 export const DEITY_PRONOUN_TRANSLATIONS = new Set(['BSB', 'NKJV', 'NASB2020'])
 
@@ -77,9 +78,9 @@ export const HIGHLIGHT_KEY = 'bsd.studyHighlights'
 export function loadHighlightSettings(storage = globalThis.localStorage) {
   try {
     const v = JSON.parse(storage?.getItem(HIGHLIGHT_KEY) || '{}')
-    return { deity: v.deity === true, spirit: v.spirit === true, repeat: v.repeat === true }
+    return { deity: v.deity === true, spirit: v.spirit === true, repeat: v.repeat === true, colors: normalizeAutoColors(v.colors) }
   } catch {
-    return { deity: false, spirit: false, repeat: false }
+    return { deity: false, spirit: false, repeat: false, colors: { ...AUTO_HIGHLIGHT_DEFAULTS } }
   }
 }
 export function saveHighlightSettings(value, storage = globalThis.localStorage) {

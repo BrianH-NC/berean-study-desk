@@ -4,6 +4,17 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.28.0',
+    date: '2026-12-20',
+    title: 'Highlight verses in six colors',
+    changes: [
+      { kind: 'new', text: 'Select verses in the Bible and choose Highlight to color them. Each of the six colors has a label: Promise, Command, God’s character, Sin, Prayer and Key verse. A highlight shows in every translation, and picking a new color or Remove highlight changes it.' },
+      { kind: 'new', text: 'Rename any label from the Highlight menu. My highlights, in the View menu, lists every highlighted verse in Bible order and filters by label; choose one to open it.' },
+      { kind: 'improved', text: 'Highlights in your PDF and EPUB books use the same six colors and labels. Highlights you made before keep their colors.' },
+      { kind: 'improved', text: 'Choose the color for Names of God, Holy Spirit and Repeated words in the View menu.' },
+    ],
+  },
+  {
     version: '1.27.0',
     date: '2026-12-20',
     title: 'Scan a book, see its verdict',

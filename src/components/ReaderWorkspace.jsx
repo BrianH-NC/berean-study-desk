@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { highlightColors, listAnnotations, removeAnnotation, saveAnnotation } from '../lib/bookAnnotations'
+import { listAnnotations, removeAnnotation, saveAnnotation } from '../lib/bookAnnotations'
+import { HIGHLIGHT_PALETTE, paletteColor } from '../lib/highlightPalette'
+import { useHighlightLabels } from '../lib/useHighlightLabels'
+import '../components/Highlights.css'
 
 export default function ReaderWorkspace({ file, userId, onNoteCreated, children }) {
   const root = useRef(null), fullButton = useRef(null), busyRef = useRef(false)
@@ -10,6 +13,7 @@ export default function ReaderWorkspace({ file, userId, onNoteCreated, children 
   const [attempt, setAttempt] = useState(0)
   const [selection, setSelection] = useState(null)
   const [color, setColor] = useState('yellow')
+  const [labels] = useHighlightLabels()
   const [note, setNote] = useState(null)
   const [busy, setBusy] = useState(false)
   const [jump, setJump] = useState(null)
@@ -85,12 +89,12 @@ export default function ReaderWorkspace({ file, userId, onNoteCreated, children 
     {children({ annotations, onSelection: select, onEscape: exit, annotationJump: jump })}
     {selection && <div className="reader-selection-tools" role="region" aria-label="Selected passage">
       <blockquote>{selection.quote}</blockquote>
-      <div className="digital-toolbar"><label>Highlight color <select value={color} disabled={busy} onChange={e => setColor(e.target.value)}>{Object.keys(highlightColors).map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+      <div className="digital-toolbar"><fieldset className="hl-reader-colors" disabled={busy}><legend>Highlight color</legend>{HIGHLIGHT_PALETTE.map(c => <label key={c.key} className="hl-reader-color" title={c.name}><input type="radio" name={`hl-color-${file.id}`} value={c.key} checked={color === c.key} onChange={() => setColor(c.key)} /><span className="hl-swatch is-small" style={{ background: c.tint, borderColor: c.ink }} aria-hidden="true" />{labels[c.key]}</label>)}</fieldset>
       {note === null ? <><button className="btn btn-primary" disabled={busy} onClick={() => save(false)}>Highlight</button><button className="btn btn-secondary" disabled={busy} onClick={() => setNote('')}>Add note</button></> : null}
       <button className="btn btn-ghost" disabled={busy} onClick={clearSelection}>Cancel</button></div>
       {note !== null && <form onSubmit={e => { e.preventDefault(); void save(true) }}><label>Your note<textarea autoFocus value={note} maxLength={20000} disabled={busy} onChange={e => setNote(e.target.value)}/></label><button className="btn btn-primary" disabled={busy || !note.trim()}>{busy ? 'Saving…' : 'Save note'}</button></form>}
     </div>}
     <span role="status">{status}</span>
-    {!!annotations.length && <details className="reader-highlights"><summary>Highlights &amp; notes ({annotations.length})</summary><ul>{annotations.map(row => <li key={row.id}><button className="btn btn-ghost passage-quote" onClick={() => setJump({ location: row.location, token: Date.now() })}>{row.quote}</button>{row.entry_id && <a href={`/notebook/${row.entry_id}`} onClick={exit}>Open note</a>}<button className="btn btn-ghost" onClick={() => remove(row)}>Remove highlight</button></li>)}</ul></details>}
+    {!!annotations.length && <details className="reader-highlights"><summary>Highlights &amp; notes ({annotations.length})</summary><ul>{annotations.map(row => <li key={row.id}><span className="hl-swatch is-small" style={{ background: paletteColor(row.color)?.tint, borderColor: paletteColor(row.color)?.ink }} title={labels[row.color]} aria-label={labels[row.color]} role="img" /><button className="btn btn-ghost passage-quote" onClick={() => setJump({ location: row.location, token: Date.now() })}>{row.quote}</button>{row.entry_id && <a href={`/notebook/${row.entry_id}`} onClick={exit}>Open note</a>}<button className="btn btn-ghost" onClick={() => remove(row)}>Remove highlight</button></li>)}</ul></details>}
   </div>
 }

@@ -1,6 +1,8 @@
 import { supabase } from './supabase'
 import { nextGapNumber } from './entries'
-export const highlightColors = { yellow: '#f5cf54', green: '#83c89a', blue: '#81bdeb', pink: '#eda0bf' }
+import { HIGHLIGHT_PALETTE } from './highlightPalette'
+// Page fills for each palette color; the first four keep the colors book highlights always had.
+export const highlightColors = Object.fromEntries(HIGHLIGHT_PALETTE.map(c => [c.key, c.fill]))
 function checked({ data, error }) { if (error) throw error; return data }
 export async function listAnnotations(fileId) {
   return checked(await supabase.from('book_annotations').select('*').eq('file_id', fileId).order('created_at')) || []

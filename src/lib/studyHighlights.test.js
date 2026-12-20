@@ -48,11 +48,13 @@ test('repeated words skip common words and rank by use', () => {
 
 test('highlight settings survive blocked storage', () => {
   const broken = { getItem() { throw new Error('blocked') }, setItem() { throw new Error('blocked') } }
-  assert.deepEqual(loadHighlightSettings(broken), { deity: false, spirit: false, repeat: false })
+  assert.deepEqual(loadHighlightSettings(broken), { deity: false, spirit: false, repeat: false, colors: { deity: 'purple', spirit: 'orange', repeat: 'yellow' } })
   assert.doesNotThrow(() => saveHighlightSettings({ deity: true }, broken))
   const store = new Map(), mem = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) }
   saveHighlightSettings({ deity: true, spirit: false, repeat: true }, mem)
-  assert.deepEqual(loadHighlightSettings(mem), { deity: true, spirit: false, repeat: true })
+  assert.deepEqual(loadHighlightSettings(mem), { deity: true, spirit: false, repeat: true, colors: { deity: 'purple', spirit: 'orange', repeat: 'yellow' } })
+  saveHighlightSettings({ deity: true, colors: { deity: 'blue', spirit: 'nope' } }, mem)
+  assert.deepEqual(loadHighlightSettings(mem).colors, { deity: 'blue', spirit: 'orange', repeat: 'yellow' })
 })
 
 test('punctuation stays outside the highlight', async () => {

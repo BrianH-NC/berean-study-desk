@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.30.0',
+    date: '2026-12-20',
+    title: 'A quieter note editor',
+    changes: [
+      { kind: 'improved', text: 'Select text in a note to format it: bold, italic, underline, link, quote, list and highlight colors appear beside your selection.' },
+      { kind: 'new', text: 'Type / in a note to insert Bible verses, scanned text, an image, a heading, a list or a quote. Keep typing to narrow the list, and press Enter to choose. + Insert in the bar above the note opens the same list.' },
+      { kind: 'improved', text: 'On a phone, a formatting bar sits just above the keyboard while you write.' },
+    ],
+  },
+  {
     version: '1.29.0',
     date: '2026-12-20',
     title: 'Fewer pages, same tools',

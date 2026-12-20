@@ -861,7 +861,7 @@ export default function BibleStudy() {
       {studySheetOpen && <div className="bible-sheet-backdrop is-study" aria-hidden="true" onClick={()=>setStudyOpen(false)}/>}
       <aside id="bible-study-panel" className={`bible-tools-column bible-study-panel ${studySheetOpen?'is-open':''}`} aria-label="Study panel" role={isWide?undefined:'dialog'} aria-modal={studySheetOpen||undefined} onKeyDown={e=>{if(e.key==='Escape'&&studySheetOpen){e.stopPropagation();setStudyOpen(false)}}}>
         <div className="study-sheet-head"><strong>Study <span>{selectionRef || passageRef}</span></strong><button type="button" ref={studyCloseRef} className="btn btn-icon btn-ghost" onClick={()=>setStudyOpen(false)} aria-label="Close study panel"><X size={20}/></button></div>
-        <div className="study-panel-tabs" role="tablist" aria-label="Study panel">{[['refs','Cross-refs'],['commentary','Commentary'],['sermons','Sermons'],...(!sessionMode&&!searchParams.get('sermon')?[['notes','Notes']]:[]),['tools','Tools']].map(([id,label])=><button type="button" key={id} role="tab" aria-selected={panelTab===id} className={panelTab===id?'is-active':''} onClick={()=>selectTab(id)}>{label}</button>)}</div>
+        <div className="study-panel-tabs" role="tablist" aria-label="Study panel">{[['refs','Cross-refs'],...(!sessionMode&&!searchParams.get('sermon')?[['notes','Notes']]:[]),['commentary','Commentary'],['sermons','Sermons'],['library','Library'],['tools','Tools']].map(([id,label])=><button type="button" key={id} role="tab" aria-selected={panelTab===id} className={panelTab===id?'is-active':''} onClick={()=>selectTab(id)}>{label}</button>)}</div>
         <div className="study-panel-body">
         {sessionMode&&sessionSermonId&&<SermonBiblePanel sermonId={sessionSermonId} onClose={()=>setSessionSermonId('')} onPassage={goTo}/>}
         {panelTab==='refs'&&<>{showCrossRefs && (
@@ -955,7 +955,8 @@ export default function BibleStudy() {
 
           <button className="btn btn-ghost" aria-haspopup="dialog" disabled={!compareVerses.length} onClick={()=>setShowCommentaryCompare(true)}>Compare commentaries</button></>}
         {panelTab==='sermons'&&<PassageSermons reference={selectionRef || passageRef} selectedVerses={selectedSorted} split/>}
-        {panelTab==='notes'&&<><StudyPersonalSidebar book={book} chapter={chapter} passageRef={passageRef} /><PassageConnections connections={connections} passageRef={passageRef} onOpen={openVerseNote}/></>}
+        {panelTab==='notes'&&<><StudyPersonalSidebar book={book} chapter={chapter} passageRef={passageRef} /><PassageConnections only="notes" connections={connections} passageRef={passageRef} onOpen={openVerseNote}/></>}
+        {panelTab==='library'&&<PassageConnections only="library" connections={connections} passageRef={passageRef} onOpen={openVerseNote}/>}
         {panelTab==='tools'&&<><StudySection title="Study Tools for This Passage" className="bible-card bible-card-tools"><div className="bible-tool-grid">
           <button aria-pressed={panelTab==='refs'} onClick={()=>selectTab('refs')}><Link2/>Cross-References</button>
           <button onClick={()=>{const v=displayedVerses?.find(v=>selectedVerses.has(v.number))||displayedVerses?.[0];if(v)openWordStudy(v,readingTranslation)}} disabled={!displayedVerses?.length}><Languages/>Word Study <small>Strong’s details</small></button>

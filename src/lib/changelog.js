@@ -11,6 +11,7 @@ export const CHANGELOG = [
       { kind: 'improved', text: 'Select text in a note to format it: bold, italic, underline, link, quote, list and highlight colors appear beside your selection.' },
       { kind: 'new', text: 'Type / in a note to insert Bible verses, scanned text, an image, a heading, a list or a quote. Keep typing to narrow the list, and press Enter to choose. + Insert in the bar above the note opens the same list.' },
       { kind: 'improved', text: 'On a phone, a formatting bar sits just above the keyboard while you write.' },
+      { kind: 'new', text: 'The Bible’s study panel has a Library tab: books in your library on the Bible book you’re reading, quotation notes that cite the passage, and Doctrine Checks that cite it. The Notes tab now keeps to your notes, prayers, topics and saved layouts.' },
     ],
   },
   {

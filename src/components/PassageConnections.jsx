@@ -110,22 +110,27 @@ function RecommendedList({ rows }) {
   )
 }
 
-export default function PassageConnections({ connections, passageRef, onOpen }) {
+// only: 'notes' (your notes, prayers, topics, layouts) or 'library' (books,
+// quotations, Doctrine Checks, reading lists) for the Bible study panel tabs;
+// left out, everything shows, as under a layout or sermon.
+export default function PassageConnections({ connections, passageRef, onOpen, only }) {
   const { notes, mentionedNotes, sermons, sessions, books, broaderBooks = [], testament, checks = [], prayers, quotations, topics, recommended = { direct: [], group: [] }, loading, errors, reload } = connections
-  const total = notes.length + mentionedNotes.length + sermons.length + sessions.length + books.length + checks.length + prayers.length + quotations.length + topics.length
+  const show = kind => !only || only === kind
+  const counts = { notes: notes.length + mentionedNotes.length + prayers.length + topics.length + sessions.length, library: books.length + quotations.length + checks.length, sermons: sermons.length }
+  const total = only ? counts[only] : counts.notes + counts.library + counts.sermons
   const bibleBook = passageRef.replace(/\s+\d.*$/, '')
   return (
     <section className="card passage-connections">
       <header>
-        <h2>Connected to {passageRef}</h2>
+        <h2>{only === 'library' ? `Books and quotations for ${passageRef}` : only === 'notes' ? `Your notes on ${passageRef}` : `Connected to ${passageRef}`}</h2>
         <button className="btn btn-ghost" onClick={reload}>Refresh connections</button>
       </header>
       {loading ? <p role="status">Finding your passage material…</p> : (
         <>
           {errors.length > 0 && <p role="alert">Some material could not load ({errors.join(', ')}). <button onClick={reload}>Retry</button></p>}
-          <p className="bible-muted">{total ? `${total} item${total === 1 ? '' : 's'} across your study connect to this passage.` : 'Nothing in your study connects to this passage yet.'}</p>
+          <p className="bible-muted">{total ? `${total} item${total === 1 ? '' : 's'} across your study connect to this passage.` : only === 'library' ? 'Nothing in your library cites this passage yet.' : 'Nothing in your study connects to this passage yet.'}</p>
           <div className="passage-connection-grid">
-            <section>
+            {show('notes') && <section>
               <h3>Notes ({notes.length + mentionedNotes.length})</h3>
               {notes.length > 0 && <ul>{notes.map((n) => <li key={n.id}><button onClick={() => onOpen(n)}>{n.title || 'Untitled note'}</button><small className="block">{n.ref}</small></li>)}</ul>}
               {mentionedNotes.length > 0 && (
@@ -136,28 +141,28 @@ export default function PassageConnections({ connections, passageRef, onOpen }) 
               )}
               {!notes.length && !mentionedNotes.length && <p>No linked notes.</p>}
               <Link to="/notebook/new" state={{ ref: passageRef, note_type: 'scripture' }}>Add a passage note →</Link>
-            </section>
-            <section>
+            </section>}
+            {!only && <section>
               <h3>Sermons ({sermons.length})</h3>
               {sermons.length ? <ul>{sermons.map((s) => <li key={s.id}><Link to={`/sermons/${s.id}`}>{s.title || 'Untitled sermon'}</Link><small className="block">{s.speaker}</small></li>)}</ul> : <p>No sermons reference this passage.</p>}
-            </section>
-            <section>
+            </section>}
+            {show('notes') && <section>
               <h3>Prayers ({prayers.length})</h3>
               {prayers.length ? <ul>{prayers.map((p) => <li key={p.id}><Link to="/prayer">{p.title}</Link>{p.answered_at && <small className="block">Answered</small>}</li>)}</ul> : <p>No prayer requests cite this passage.</p>}
-            </section>
-            <section>
+            </section>}
+            {show('library') && <section>
               <h3>Quotations ({quotations.length})</h3>
-              {quotations.length ? <ul>{quotations.map((q) => <li key={q.id}><Link to={`/notebook/${q.id}`}>{excerpt(q.quote)}</Link>{q.bookTitle && <small className="block">{q.bookTitle}{q.page ? `, p. ${q.page}` : ''}</small>}</li>)}</ul> : <p>No book quotations cite this passage.</p>}
-            </section>
-            <section>
+              {quotations.length ? <ul>{quotations.map((q) => <li key={q.id}><Link to={`/notebook/${q.id}`}>{excerpt(q.quote)}</Link>{q.bookTitle && <small className="block">{q.bookTitle}{q.page ? `, p. ${q.page}` : ''}</small>}</li>)}</ul> : <p>No quotation notes cite this passage.</p>}
+            </section>}
+            {show('notes') && <section>
               <h3>Topics ({topics.length})</h3>
               {topics.length ? <ul>{topics.map((key) => <li key={key}><Link to={`/topics/${encodeURIComponent(key)}`}>{topicName(key)}</Link></li>)}</ul> : <p>No topics link this passage.</p>}
-            </section>
-            <section>
-              <h3>Study sessions ({sessions.length})</h3>
-              {sessions.length ? <ul>{sessions.map((s) => <li key={s.id}><Link to={`/bible?session=${s.id}`}>{s.title}</Link></li>)}</ul> : <p>No saved sessions for this passage.</p>}
-            </section>
-            <section>
+            </section>}
+            {show('notes') && <section>
+              <h3>Saved layouts ({sessions.length})</h3>
+              {sessions.length ? <ul>{sessions.map((s) => <li key={s.id}><Link to={`/bible?session=${s.id}`}>{s.title}</Link></li>)}</ul> : <p>No saved layouts for this passage.</p>}
+            </section>}
+            {show('library') && <section>
               <h3>Your library on {bibleBook} ({books.length})</h3>
               <p className="bible-muted">Books whose title, subject, or tags name {bibleBook}, or that your notes on this passage link to.</p>
               {books.length ? <ul>{books.map((b) => <li key={b.id}><Link to={`/shelf/${b.id}`}>{b.title}</Link><small className="block">{[b.author, REASONS[b.reason]].filter(Boolean).join(' · ')}</small></li>)}</ul> : <p>No books on {bibleBook} in your library yet.</p>}
@@ -168,8 +173,8 @@ export default function PassageConnections({ connections, passageRef, onOpen }) 
                   <ul>{broaderBooks.map((b) => <li key={b.id}><Link to={`/shelf/${b.id}`}>{b.title}</Link>{b.author && <small className="block">{b.author}</small>}</li>)}</ul>
                 </details>
               )}
-            </section>
-            <section>
+            </section>}
+            {show('library') && <section>
               <h3>Recommended on {bibleBook} ({recommended.direct.length})</h3>
               <p className="bible-muted">From your reading lists: first selections first, then the ones you don’t have yet.</p>
               {recommended.direct.length ? <RecommendedList rows={recommended.direct.slice(0, 6)} /> : <p>No reading list recommends a book on {bibleBook} yet.</p>}
@@ -181,11 +186,11 @@ export default function PassageConnections({ connections, passageRef, onOpen }) 
                 </details>
               )}
               {(recommended.direct.length > 0 || recommended.group.length > 0) && <Link to={`/shelf/lists?book=${encodeURIComponent(bibleBook)}`}>See all in Reading lists →</Link>}
-            </section>
-            <section>
+            </section>}
+            {show('library') && <section>
               <h3>Doctrine Checks ({checks.length})</h3>
               {checks.length ? <ul>{checks.map((c) => <li key={c.id}><Link to={`/checks/${c.id}`}>{c.title || c.name || 'Untitled check'}</Link><small className="block"><span className={`tag ${verdictClass(c.verdict)}`}>{c.verdict || 'Unable to Assess'}</span></small></li>)}</ul> : <p>No Doctrine Check cites this passage.</p>}
-            </section>
+            </section>}
           </div>
         </>
       )}

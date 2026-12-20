@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.27.0',
+    date: '2026-12-20',
+    title: 'Scan a book, see its verdict',
+    changes: [
+      { kind: 'new', text: 'Scanning a barcode on Doctrine Check now shows a short result card right away: the book, whether it’s already in your library, and its verdict if it has been checked before, with the summary and main concern. No new check is run for a book that already has one.' },
+      { kind: 'new', text: 'If one of your author rules covers the book, the card shows that verdict. For a book that hasn’t been checked, one tap runs the check and the verdict appears in the same card, with Full report and Scan another underneath.' },
+      { kind: 'improved', text: 'If a barcode doesn’t match a book, the card says so and offers Scan again or Type the title.' },
+    ],
+  },
+  {
     version: '1.26.0',
     date: '2026-12-03',
     title: 'An easier Bible reader, especially on phones',

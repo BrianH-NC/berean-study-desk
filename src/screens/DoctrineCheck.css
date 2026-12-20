@@ -56,3 +56,25 @@
 #doctrine-comparison { scroll-margin-top:20px; }
 @media(max-width:1199px) { .doctrine-layout { grid-template-columns:minmax(0,1fr); } .doctrine-reference-rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); } .doctrine-topbar blockquote { display:none; } }
 @media(max-width:767px) { .doctrine-desk { padding:12px; } .doctrine-account { display:none; } .doctrine-report-columns,.doctrine-reference-rail { display:flex; flex-direction:column; } .doctrine-reference-rail>.card,.doctrine-report-columns>div { width:100%; } .doctrine-title h1 { font-size:26px; } .doctrine-title p { font-size:15px; } .doctrine-tabs>a { padding:10px; } .doctrine-topbar input { font-size:16px; } .doctrine-index form .field { min-width:0 !important; width:100%; flex-basis:100% !important; } .doctrine-counts>span { flex:1; } }
+
+/* Compact result after a barcode scan */
+.scan-result { position:relative; padding:16px 18px; margin-bottom:16px; border:1px solid var(--bsd-border); background:var(--bsd-surface); }
+.scan-result h2 { font:600 18px/1.35 Literata,serif; margin:0 32px 2px 0; outline:none; }
+.scan-result-close { position:absolute; top:8px; right:8px; width:40px; height:40px; display:grid; place-items:center; border-radius:6px; color:var(--bsd-muted); }
+.scan-result-close:hover { background:var(--bsd-selected); color:var(--bsd-charcoal); }
+.scan-result-status { display:flex; align-items:center; gap:8px; font:500 14px/1.5 Inter,sans-serif; color:var(--bsd-muted); margin:4px 0; }
+.scan-result-book { display:flex; gap:14px; align-items:flex-start; }
+.scan-result-book .book-cover { width:64px; flex:none; }
+.scan-result-muted { margin:2px 0; font:13px/1.5 Inter,sans-serif; color:var(--bsd-muted); }
+.scan-result-owned { display:inline-flex; margin-top:6px; padding:3px 8px; font:500 12px/1.4 Inter,sans-serif; }
+.scan-result-verdict { margin-top:14px; padding:12px 14px; border-radius:5px; background:var(--bsd-selected); }
+.scan-result-verdict[data-verdict="verdict-caution"] { background:#fff4d9; }
+.scan-result-verdict[data-verdict="verdict-concern"] { background:#fbe9e7; }
+.scan-result-verdict[data-verdict="verdict-distinctive"] { background:#eaf0f8; }
+.scan-result-verdict[data-verdict="verdict-unassessed"] { background:#eeece5; }
+.scan-result-verdict>.tag { display:inline-flex; align-items:center; gap:6px; padding:6px 10px; font:600 15px/1.3 Inter,sans-serif; margin-bottom:6px; }
+.scan-result-summary,.scan-result-concern { margin:8px 0 0; font:14px/1.6 Literata,serif; }
+.scan-result-error { margin:10px 0 0; font:13px/1.5 Inter,sans-serif; color:var(--verdict-concern-text); }
+.scan-result-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.scan-result-actions .btn { min-height:44px; display:inline-flex; align-items:center; gap:6px; }
+@media(max-width:767px) { .scan-result-actions .btn { flex:1 1 auto; justify-content:center; } }

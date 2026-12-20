@@ -10,7 +10,8 @@ import { verdictClass, verdictIcon } from '../lib/verdict'
 import {
   assessSubject, askFollowup, checksList, checksSetHidden, checksInsert, checksUpdate, listHolyShelfUnchecked, mapAssessmentToRow,
 } from '../lib/theologyCheck'
-import { fetchBookByISBN } from '../lib/googleBooks'
+import { loadVerdictRules } from '../lib/verdictData'
+import ScanResult from '../components/ScanResult'
 import { identifyShelfPhoto } from '../lib/shelfPhoto'
 import { DoctrineHeader, DoctrineLegend } from '../components/DoctrineChrome'
 import { saveTopicLink } from '../lib/topics'
@@ -35,6 +36,8 @@ export default function DoctrineCheckIndex() {
   const user = useAuth()
   const [library, setLibrary] = useState([])
   useEffect(() => { let active = true; loadCheckLibrary(user.id).then(books => { if (active) setLibrary(books) }).catch(() => {}); return () => { active = false } }, [user.id])
+  const [rules, setRules] = useState([])
+  useEffect(() => { let active = true; loadVerdictRules(user.id).then(rows => { if (active) setRules(rows) }).catch(() => {}); return () => { active = false } }, [user.id])
 
   const [hiddenOnly, setHiddenOnly] = useState(false)
   const [changingVisibility, setChangingVisibility] = useState(null)
@@ -54,7 +57,8 @@ export default function DoctrineCheckIndex() {
   // The phone's Doctrine Check tab links here with ?scan=1 so the camera opens straight away.
   const [showScanner, setShowScanner] = useState(() => scanParams.get('scan') === '1')
   useEffect(() => { if (scanParams.get('scan') === '1') { setShowScanner(true); setScanParams(params => { params.delete('scan'); return params }, { replace: true }) } }, [scanParams, setScanParams])
-  const [scanLookupLoading, setScanLookupLoading] = useState(false)
+  const [scanned, setScanned] = useState(null) // { isbn, key } of the barcode whose compact result is showing
+  const titleInput = useRef(null)
 
   const shelfFileRef = useRef(null)
   const [showShelfScan, setShowShelfScan] = useState(false)
@@ -161,7 +165,7 @@ export default function DoctrineCheckIndex() {
         if(result.error)throw new Error(result.error)
       }catch{const failure=new Error('The main assessment was saved, but the topic follow-up or link could not be completed. You can retry a topic question below.');failure.savedId=id;throw failure}
     }
-    return id
+    return row
   }
 
   async function handleNewCheck(e) {
@@ -173,7 +177,7 @@ export default function DoctrineCheckIndex() {
         subjectKind === 'book'
           ? { kind: 'book', title: title.trim(), authors: authors.trim(), isbn: isbn.trim() || null }
           : { kind: 'person', name: name.trim() }
-      const id = await runCheck(subject, {topicFocus:topicContext})
+      const { id } = await runCheck(subject, {topicFocus:topicContext})
       navigate(`/checks/${id}`)
     } catch (err) {
       if(err.savedId)navigate(`/checks/${err.savedId}`,{state:{notice:err.message}});else setRunError(err.message)
@@ -182,23 +186,32 @@ export default function DoctrineCheckIndex() {
     }
   }
 
-  async function handleScan(scannedIsbn) {
+  function handleScan(scannedIsbn) {
     setShowScanner(false)
     setSubjectKind('book')
-    setIsbn(scannedIsbn)
-    setScanLookupLoading(true)
-    const book = await fetchBookByISBN(scannedIsbn)
-    setScanLookupLoading(false)
-    if (book) {
-      setTitle(book.title)
-      setAuthors(book.author)
-    }
+    setScanned({ isbn: scannedIsbn, key: Date.now() })
+  }
+
+  // Scanned checks reload the history so the new row appears below.
+  async function runScannedCheck(subject, extraRowFields) {
+    const row = await runCheck(subject, extraRowFields)
+    loadChecks()
+    return row
+  }
+
+  function typeScannedDetails(details) {
+    setScanned(null)
+    setSubjectKind('book')
+    setIsbn(details.isbn || '')
+    if (details.title !== undefined) setTitle(details.title)
+    if (details.authors !== undefined) setAuthors(details.authors)
+    requestAnimationFrame(() => titleInput.current?.focus())
   }
 
   async function handleCheckShelfBook(book) {
     setCheckingIsbn(book.isbn)
     try {
-      const id = await runCheck(
+      const { id } = await runCheck(
         { kind: 'book', title: book.title, authors: book.author, isbn: book.isbn },
         { cover_url: book.cover_url }
       )
@@ -258,6 +271,8 @@ export default function DoctrineCheckIndex() {
     <div className="page doctrine-desk doctrine-index">
       <DoctrineHeader/>
       <div className="doctrine-layout is-single"><div className="doctrine-main"><DoctrineLegend compact/>
+      {scanned && <ScanResult key={scanned.key} isbn={scanned.isbn} library={library} rules={rules} runCheck={runScannedCheck}
+        onScanAgain={() => setShowScanner(true)} onTypeDetails={typeScannedDetails} onClose={() => setScanned(null)} />}
 
       {/* New check card */}
       <CreatePanel title="Check a book or teacher" editing={!!topicContext} defaultOpen>
@@ -295,12 +310,6 @@ export default function DoctrineCheckIndex() {
           )}
         </div>
 
-        {scanLookupLoading && (
-          <div className="text-sm mb-2 flex items-center gap-1.5" style={{ opacity: 0.7 }}>
-            <Loader2 size={13} strokeWidth={2.75} className="animate-spin" /> Looking up that ISBN…
-          </div>
-        )}
-
         <div className="doctrine-framework"><strong>Analysis Framework</strong><br/>Baptist Faith &amp; Message 2000. Additional doctrinal comparisons are available after the check. Creation and origins are assessed separately.</div>
         {topicContext&&<p className="card-meta">Topic focus: <strong>{topicContext.name}</strong>. Choose a book or author; the check will include a focused follow-up and be linked to this topic. <Link to="/checks" state={null}>Clear topic focus</Link></p>}
         <form onSubmit={handleNewCheck} className="flex gap-2 flex-wrap items-end">
@@ -308,7 +317,7 @@ export default function DoctrineCheckIndex() {
             <>
               <div className="field" style={{ minWidth: 220 }}>
                 <label htmlFor="chk-title">Title</label>
-                <input id="chk-title" className="input" value={title} onChange={(e) => setTitle(e.target.value)} required />
+                <input id="chk-title" ref={titleInput} className="input" value={title} onChange={(e) => setTitle(e.target.value)} required />
               </div>
               <div className="field" style={{ minWidth: 180 }}>
                 <label htmlFor="chk-authors">Author(s)</label>

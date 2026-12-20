@@ -1,4 +1,3 @@
-import Quotations from './Quotations'
 import { CreationAssessment } from '../components/DoctrineChrome'
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -19,7 +18,7 @@ import { effectiveVerdict } from '../lib/verdictRules'
 
 const STATUSES = ['unread', 'in-progress', 'read']
 
-const TABS = [['overview','Overview'],['notes','My Notes'],['highlights','Highlights'],['scripture','Related Scripture'],['doctrine','Doctrine Check'],['details','Details']]
+const TABS = [['overview','Overview'],['notes','My Notes'],['highlights','Quotations'],['scripture','Related Scripture'],['doctrine','Doctrine Check'],['details','Details']]
 
 function scriptureUrl(reference) {
   const parsed = parseReference(reference)
@@ -81,7 +80,7 @@ export default function BookDetail() {
       })
       const [checkResult, noteResult] = await Promise.all([
         data.isbn ? supabase.from('theology_checks').select('*').eq('isbn',data.isbn).eq('kind','book').order('created_at',{ascending:false}).limit(1).maybeSingle() : Promise.resolve({data:null}),
-        supabase.from('entries').select('id, title, body, ref, created_at').is('deleted_at',null).eq('shelf_book_id',id).order('created_at',{ascending:false}),
+        supabase.from('entries').select('id, title, body, ref, created_at, note_type, page').is('deleted_at',null).eq('shelf_book_id',id).order('created_at',{ascending:false}),
       ])
       setContextError(!!(checkResult.error || noteResult.error))
       setCheck(checkResult.data || null)
@@ -317,7 +316,9 @@ export default function BookDetail() {
         <section className="card book-section" aria-label={TABS.find(([key])=>key===tab)[1]}>
           {tab==='overview' && <><h2>Overview</h2><p className="whitespace-pre-wrap reading-prose">{book.description || <>No summary yet. <button onClick={()=>setEditing(true)}>Add book details →</button></>}</p><div className="flex gap-2 flex-wrap">{(book.tags || []).map(tag=><span className="tag tag-neutral" key={tag}>{tag}</span>)}</div>{book.subjects?.length>0&&<div className="mt-4"><h3>Subjects</h3><div className="flex gap-2 flex-wrap">{book.subjects.map(s=><span className="tag tag-outline" key={s}>{s}</span>)}</div></div>}<SimilarBooks book={book}/><div className="flex gap-2 flex-wrap mt-4">{book.reading_status!=='in-progress' && <button className="btn btn-secondary" onClick={()=>handleQuickStatus('in-progress')}>Mark as Reading</button>}{book.reading_status==='in-progress' && <button className="btn btn-secondary" onClick={()=>handleQuickStatus('read')}>Mark as Completed</button>}</div></>}
           {tab==='notes' && <><h2>My Notes</h2>{book.notes && <p className="reading-prose whitespace-pre-wrap">{book.notes}</p>}{notes.map(note=><Link key={note.id} to={`/notebook/${note.id}`} className="card"><h3 className="card-title">{note.title || 'Untitled note'}</h3><p className="card-body">{note.body?.slice(0,240)}</p></Link>)}{!notes.length && !book.notes && <p>No notes linked to this book yet.</p>}<Link to={`/reading/${book.id}#reading-note`} className="btn btn-secondary self-start">Add a reading note</Link></>}
-          {tab==='highlights' && <Quotations key={book.id} bookId={book.id} embedded/>}
+          {tab==='highlights' && <><div className="flex items-center justify-between gap-2 flex-wrap"><h2>Quotations</h2><Link className="btn btn-primary" to={`/notebook?new=quotation&book=${book.id}`}>New quotation</Link></div>
+            {notes.filter(note=>note.note_type==='quotation').length ? notes.filter(note=>note.note_type==='quotation').map(note=><Link key={note.id} to={`/notebook/${note.id}`} className="card book-quotation"><blockquote className="reading-prose">{note.body.split('\n\n')[0].replace(/^> ?/gm,'').replace(/\n\n/g,' ')}</blockquote><small className="text-muted">{note.page?`Page ${note.page} · `:''}{new Date(note.created_at).toLocaleDateString()}</small></Link>)
+              : <p className="text-muted">No quotations from this book yet. Save one here or from Notes › New › Quotation.</p>}</>}
           {tab==='scripture' && <><h2>Related Scripture</h2><p className="text-muted">References from your linked reading notes.</p>{notes.filter(note=>note.ref).map(note=><div key={note.id} className="flex flex-col gap-2 py-3">{scriptureUrl(note.ref) ? <Link to={scriptureUrl(note.ref)} className="underline">{note.ref}</Link> : <span>{note.ref}</span>}<Link to={`/notebook/${note.id}`} className="font-ui text-sm underline">From {note.title || 'Untitled note'}</Link></div>)}{!notes.some(note=>note.ref) && <p>No Scripture references have been linked through your notes yet.</p>}</>}
           {tab==='doctrine' && <><h2>Doctrine Check</h2><p className="reading-prose">This is an AI-generated assessment. Scripture and the leading of the Holy Spirit are the final authority.</p>{check ? <><AssessmentBadge assessment={check} title={book.title} state={location.state} /><p className="reading-prose">{check.summary}</p><CreationAssessment value={check.creation_view}/><Link to={`/checks/${check.id}`} className="btn btn-secondary self-start">Read the full assessment</Link>{check.created_at && <p className="card-meta">Assessed {new Date(check.created_at).toLocaleDateString()}</p>}</> : contextError ? <p>Retry loading assessment information before running another check.</p> : <><p>This book has not been assessed.</p><button className="btn btn-secondary self-start" onClick={handleCheck} disabled={checking}>{checking ? 'Checking…':'Check this book'}</button></>}</>}
           {tab==='details' && <><h2>Details</h2><dl className="book-facts">{[...(isLogos(book) ? [['Logos resource',book.logos_resource_id],['Resource type',book.logos?.type],['Series',book.logos?.series],['License',book.logos?.license]] : []),['Publisher',book.publisher],['Published',book.pub_date],['ISBN',book.isbn],['Pages',book.pages],['Category',primaryCategory(book)],['Tradition',book.tradition],['Location',book.location],['Date Added',book.created_at ? new Date(book.created_at).toLocaleDateString() : null]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl><button className="btn btn-secondary self-start mt-4" onClick={()=>setEditing(true)}>Edit metadata</button><button className="btn btn-ghost self-start" onClick={handleDelete}>Remove from Library</button></>}

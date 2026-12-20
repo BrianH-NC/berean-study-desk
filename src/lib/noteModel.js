@@ -1,4 +1,4 @@
-export const NOTE_TYPES = {scripture:'Scripture',book:'Books',doctrine_check:'Doctrine Check',bible_study:'Bible Study',resource:'Resource',standalone:'Stand-Alone'}
+export const NOTE_TYPES = {scripture:'Scripture',book:'Books',quotation:'Quotations',doctrine_check:'Doctrine Check',bible_study:'Bible Study',resource:'Resource',standalone:'Stand-Alone'}
 export function noteType(note) { return note.note_type || (note.shelf_book_id ? 'book' : note.ref ? 'scripture' : 'standalone') }
 export function plainDocument(text) {return {type:'doc',content:(text || '').split('\n').map(line=>({type:'paragraph',...(line?{content:[{type:'text',text:line}]}:{})}))}}
 export function safeNoteUrl(value) {try {const url=new URL(value);return ['https:','http:'].includes(url.protocol)?url.href:null}catch{return null}}

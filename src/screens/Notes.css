@@ -21,3 +21,11 @@
 @media(prefers-reduced-motion:no-preference){.notes-skeleton{background-size:200% 100%;animation:notes-loading 1.5s infinite}@keyframes notes-loading{to{background-position:-200% 0}}}
 
 .note-scripture-tools{padding:0.75rem 0}.notes-scripture-picker{margin-top:0.75rem;padding:1rem;border:1px solid var(--bsd-border);border-radius:8px}.notes-scripture-picker form{display:flex;align-items:end;gap:0.5rem;flex-wrap:wrap}.notes-scripture-picker label{display:grid;gap:0.25rem;flex:1;min-width:160px}.notes-scripture-picker input{width:100%;padding:8px;border:1px solid var(--bsd-border);background:var(--bsd-surface);border-radius:4px}.note-scripture-preview{max-height:18rem;overflow:auto;margin:1rem 0;padding:0.75rem;background:var(--bsd-selected);line-height:1.6}.note-scripture-preview p{margin:0.5rem 0}
+.quotation-composer{max-width:min(560px,94vw);width:100%}
+.quotation-composer form{display:flex;flex-direction:column;gap:12px}
+.quotation-composer header{display:flex;align-items:center;justify-content:space-between}
+.quotation-composer label{display:flex;flex-direction:column;gap:4px;font:500 13px/1.4 Inter,sans-serif}
+.quotation-composer label small{font-weight:400;color:var(--bsd-muted)}
+.quotation-composer textarea{font:15px/1.6 Literata,serif}
+.quotation-composer .quotation-close{min-height:40px;min-width:40px;border:0;display:grid;place-items:center}
+.quotation-error{color:#a72d28;font:13px/1.5 Inter,sans-serif;margin:0}

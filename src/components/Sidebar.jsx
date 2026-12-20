@@ -2,7 +2,7 @@ import AccountLink from './AccountLink'
 import CommandPalette from './CommandPalette'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Quote, RotateCcw, Layers, Users, Headphones } from 'lucide-react'
+import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, RotateCcw, Layers, Users, Headphones } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { APP_VERSION, hasUnseenUpdate } from '../lib/changelog'
 
@@ -24,7 +24,6 @@ export const MORE = [
   { to: '/reading', label: 'Reading now', icon: BookOpenText },
   { to: '/logos', label: 'Logos Library', icon: LibraryBig },
   { to: '/topics', label: 'Topics', icon: Tags },
-  { to: '/quotations', label: 'Quotations', icon: Quote },
   { to: '/study-tools', label: 'Review & memorize', icon: RotateCcw },
   { to: '/study-sessions', label: 'Saved study sessions', icon: Layers },
   { to: '/search', label: 'Search', icon: Search },

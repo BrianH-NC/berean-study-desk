@@ -32,7 +32,6 @@ import NotesTrash from './screens/NotesTrash'
 import StudySessions from './screens/StudySessions'
 const ReadingPlans = lazy(() => import('./screens/ReadingPlans'))
 const PrayerJournal = lazy(() => import('./screens/PrayerJournal'))
-import Quotations from './screens/Quotations'
 import Search from './screens/Search'
 import TopicIndex from './screens/TopicIndex'
 const SermonIndex = lazy(() => import('./screens/SermonIndex'))
@@ -90,7 +89,7 @@ function ProtectedLayout() {
           <Route path="/reading/:bookId" element={<Reading />} />
           <Route path="/reading-plans" element={<ReadingPlans />} />
           <Route path="/prayer" element={<PrayerJournal />} />
-          <Route path="/quotations" element={<Quotations />} />
+          <Route path="/quotations" element={<Navigate to="/notebook?type=quotation" replace />} />
           <Route path="/study-sessions" element={<StudySessions />} />
           <Route path="/study-tools" element={<StudyTools />} />
           <Route path="/bible" element={<BibleStudy />} />

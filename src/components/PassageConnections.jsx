@@ -19,11 +19,10 @@ const COLUMNS = {
   sermons: 'id,title,speaker,primary_ref,detected_refs',
   books: 'id,title,author,tags,subjects',
   prayer_requests: 'id,title,body,ref,answered_at',
-  book_quotations: 'id,book_id,quote,reflection,page',
   topic_links: 'id,topic_key,entity_type,entity_id,label',
   wishlist: 'id,title,author',
 }
-const TABLES = ['entries', 'sermons', 'study_sessions', 'books', 'prayer_requests', 'book_quotations', 'topic_links', 'theology_checks', 'wishlist']
+const TABLES = ['entries', 'sermons', 'study_sessions', 'books', 'prayer_requests', 'topic_links', 'theology_checks', 'wishlist']
 const OWNERSHIP = { owned: 'In your library', wishlist: 'On your wishlist', maybe: 'Maybe in your library', none: 'Not in your library' }
 const CHECK_COLUMNS = 'id,kind,title,name,verdict,summary,strengths,concerns,followups,denominational_note,alternative_suggestion,alt_summary'
 const REASONS = { notes: 'Linked in your notes', title: 'Title', subject: 'Subject', tag: 'Tag' }
@@ -71,10 +70,11 @@ export function usePassageConnections(userId, book, chapter, verseRange) {
   // it only reruns when the loaded data or the passage actually changes.
   const derived = useMemo(() => {
     const passage = { book, chapter, verseStart: start, verseEnd: end }
-    const notes = parsedNotes.filter((n) => n.refs.some((r) => overlaps(r, passage))).map((n) => n.note)
+    const isQuotation = (n) => n.note_type === 'quotation'
+    const notes = parsedNotes.filter((n) => !isQuotation(n.note) && n.refs.some((r) => overlaps(r, passage))).map((n) => n.note)
     const noteIds = new Set(notes.map((n) => n.id))
     // Notes whose Scripture field is something else but whose text cites the passage.
-    const mentionedNotes = (data.entries || []).filter((n) => !noteIds.has(n.id) && mentions([n.body, n.title], passage))
+    const mentionedNotes = (data.entries || []).filter((n) => !isQuotation(n) && !noteIds.has(n.id) && mentions([n.body, n.title], passage))
     const sermons = (data.sermons || []).filter((s) => [...primaryRefSegments(s.primary_ref), ...(s.detected_refs || [])].some((r) => overlaps(r, passage)))
     const sessions = (data.study_sessions || []).filter((s) => overlaps({ ...s.state, verseStart: s.state?.verseRange?.start, verseEnd: s.state?.verseRange?.end }, passage))
     const linkedBooks = new Set(notes.map((n) => n.shelf_book_id).filter(Boolean))
@@ -83,9 +83,9 @@ export function usePassageConnections(userId, book, chapter, verseRange) {
     const checks = checksCitingPassage(data.theology_checks || [], passage)
     const prayers = (data.prayer_requests || []).filter((p) => mentions([p.ref, p.body, p.title], passage))
     const booksById = new Map((data.books || []).map((b) => [b.id, b]))
-    const quotations = (data.book_quotations || [])
-      .filter((q) => mentions([q.quote, q.reflection], passage))
-      .map((q) => ({ ...q, bookTitle: booksById.get(q.book_id)?.title }))
+    // Quotation notes that cite the passage, in their Scripture field or their text.
+    const quotations = parsedNotes.filter((n) => isQuotation(n.note) && (n.refs.some((r) => overlaps(r, passage)) || mentions([n.note.body, n.note.title], passage)))
+      .map(({ note }) => ({ id: note.id, quote: note.title, page: note.page, bookTitle: booksById.get(note.shelf_book_id)?.title }))
     const topics = [...new Set((data.topic_links || []).filter((l) => l.entity_type === 'scripture' && mentions([l.entity_id], passage)).map((l) => l.topic_key))]
     const statuses = statusMap(reading, buildLibraryIndex(data.books || [], data.wishlist || []))
     const picks = recommendedForBook(reading, book, statuses)
@@ -147,7 +147,7 @@ export default function PassageConnections({ connections, passageRef, onOpen }) 
             </section>
             <section>
               <h3>Quotations ({quotations.length})</h3>
-              {quotations.length ? <ul>{quotations.map((q) => <li key={q.id}><Link to="/quotations">{excerpt(q.quote)}</Link>{q.bookTitle && <small className="block">{q.bookTitle}{q.page ? `, p. ${q.page}` : ''}</small>}</li>)}</ul> : <p>No book quotations cite this passage.</p>}
+              {quotations.length ? <ul>{quotations.map((q) => <li key={q.id}><Link to={`/notebook/${q.id}`}>{excerpt(q.quote)}</Link>{q.bookTitle && <small className="block">{q.bookTitle}{q.page ? `, p. ${q.page}` : ''}</small>}</li>)}</ul> : <p>No book quotations cite this passage.</p>}
             </section>
             <section>
               <h3>Topics ({topics.length})</h3>

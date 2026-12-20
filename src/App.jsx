@@ -29,7 +29,6 @@ const LogosLibrary = lazy(() => import('./screens/LogosLibrary'))
 const LogosImport = lazy(() => import('./screens/LogosImport'))
 import BibleStudy from './screens/BibleStudy'
 import NotesTrash from './screens/NotesTrash'
-import StudySessions from './screens/StudySessions'
 const ReadingPlans = lazy(() => import('./screens/ReadingPlans'))
 const PrayerJournal = lazy(() => import('./screens/PrayerJournal'))
 import Search from './screens/Search'
@@ -90,7 +89,7 @@ function ProtectedLayout() {
           <Route path="/reading-plans" element={<ReadingPlans />} />
           <Route path="/prayer" element={<PrayerJournal />} />
           <Route path="/quotations" element={<Navigate to="/notebook?type=quotation" replace />} />
-          <Route path="/study-sessions" element={<StudySessions />} />
+          <Route path="/study-sessions" element={<Navigate to="/bible?layouts=1" replace />} />
           <Route path="/study-tools" element={<StudyTools />} />
           <Route path="/bible" element={<BibleStudy />} />
           <Route path="/search" element={<Search />} />

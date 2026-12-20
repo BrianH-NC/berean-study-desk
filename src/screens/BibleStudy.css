@@ -123,6 +123,8 @@
 .bible-view-panel .bible-muted { margin:0; font-size:11px; }
 .bible-view-actions { flex-direction:row !important; flex-wrap:wrap; }
 .bible-view-actions .btn { gap:6px; min-height:44px; }
+.bible-view-layout-actions { display:flex; flex-wrap:wrap; gap:8px; }
+.bible-view-layout-actions .btn { gap:6px; min-height:44px; }
 
 /* Passage text: every column grows with the page. */
 .bible-parallel { display:grid; grid-template-columns:repeat(var(--bible-columns,1),minmax(0,1fr)); gap:6px; align-items:start; }

@@ -4,6 +4,15 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.29.0',
+    date: '2026-12-20',
+    title: 'Fewer pages, same tools',
+    changes: [
+      { kind: 'improved', text: 'Quotations are now a kind of note. Choose New › Quotation in Notes, or New quotation on a book’s Quotations tab, to save a passage with its book, page and your reflection. Filter Notes by Quotations to see them all.' },
+      { kind: 'improved', text: 'Study sessions are now saved layouts in the Bible. Choose Save this layout in the View menu to keep the passage, translations, commentary, sermon and note together, and Open a layout to come back to it. Your saved sessions are there as layouts.' },
+    ],
+  },
+  {
     version: '1.28.0',
     date: '2026-12-20',
     title: 'Highlight verses in six colors',

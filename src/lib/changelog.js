@@ -10,6 +10,10 @@ export const CHANGELOG = [
     changes: [
       { kind: 'improved', text: 'Quotations are now a kind of note. Choose New › Quotation in Notes, or New quotation on a book’s Quotations tab, to save a passage with its book, page and your reflection. Filter Notes by Quotations to see them all.' },
       { kind: 'improved', text: 'Study sessions are now saved layouts in the Bible. Choose Save this layout in the View menu to keep the passage, translations, commentary, sermon and note together, and Open a layout to come back to it. Your saved sessions are there as layouts.' },
+      { kind: 'improved', text: 'Review & memorize shows on Today when cards are due. Add verses with Memorize in the Bible’s selection bar, or a quotation with Add to review in its note menu.' },
+      { kind: 'improved', text: 'Build a study packet from any note’s menu in Notes: choose Export as packet, then add more notes, sermons and passages.' },
+      { kind: 'improved', text: 'Strong’s lookup and Textual variants now have their own Word study page in More.' },
+      { kind: 'improved', text: 'Study reminders are gone; Today now shows your reading plan and any review cards due.' },
     ],
   },
   {

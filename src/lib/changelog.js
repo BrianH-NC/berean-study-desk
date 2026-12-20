@@ -13,6 +13,7 @@ export const CHANGELOG = [
       { kind: 'improved', text: 'Review & memorize shows on Today when cards are due. Add verses with Memorize in the Bible’s selection bar, or a quotation with Add to review in its note menu.' },
       { kind: 'improved', text: 'Build a study packet from any note’s menu in Notes: choose Export as packet, then add more notes, sermons and passages.' },
       { kind: 'improved', text: 'Strong’s lookup and Textual variants now have their own Word study page in More.' },
+      { kind: 'improved', text: 'Tags on notes, books, sermons and podcasts open their topic page. Topics left the More menu; press Ctrl K and type a topic’s name to jump to it.' },
       { kind: 'improved', text: 'Study reminders are gone; Today now shows your reading plan and any review cards due.' },
     ],
   },

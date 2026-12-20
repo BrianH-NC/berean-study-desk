@@ -2,7 +2,7 @@ import AccountLink from './AccountLink'
 import CommandPalette from './CommandPalette'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Languages, Users, Headphones } from 'lucide-react'
+import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Languages, Brain, Users, Headphones } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { APP_VERSION, hasUnseenUpdate } from '../lib/changelog'
 
@@ -23,9 +23,13 @@ export const MORE = [
   { to: '/reading-plans', label: 'Reading plans', icon: CalendarDays },
   { to: '/reading', label: 'Reading now', icon: BookOpenText },
   { to: '/logos', label: 'Logos Library', icon: LibraryBig },
-  { to: '/topics', label: 'Topics', icon: Tags },
   { to: '/word-study', label: 'Word study', icon: Languages },
   { to: '/search', label: 'Search', icon: Search },
+]
+// Reached from tags and Ctrl K rather than the menu.
+const PALETTE_ONLY = [
+  { to: '/topics', label: 'Topics', icon: Tags },
+  { to: '/review', label: 'Review & memorize', icon: Brain },
 ]
 const ACCOUNT = [
   { to: '/settings', label: 'Settings', icon: Settings },
@@ -118,6 +122,6 @@ export default function Sidebar({ user }) {
         {account.map(item => <NavigationLink key={item.to} item={item} onClick={closeMenu} />)}
       </nav>
     </dialog>
-    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={[...DESTINATIONS, ...MORE, ...ACCOUNT]} />
+    <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={[...DESTINATIONS, ...MORE, ...PALETTE_ONLY, ...ACCOUNT]} />
   </>
 }

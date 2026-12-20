@@ -5,7 +5,7 @@ import { Search, SlidersHorizontal, Star, BookOpen, FileText, Library, ShieldChe
 import { useAuth } from '../App'
 import NoteMenu from '../components/NoteMenu'
 import TopicDialog from '../components/TopicDialog'
-import { TOPIC_CATEGORIES, TOPIC_GROUPS, topicCatalog, topicContent, matchesTopic, normalizeTopic } from '../lib/topicCatalog'
+import { TOPIC_CATEGORIES, TOPIC_GROUPS, topicCatalog, topicContent, matchesTopic, normalizeTopic, topicForTag } from '../lib/topicCatalog'
 import { loadTopicData, saveTopic, saveTopicLink, setTopicPreference, recordTopicView, deletePersonalTopic, unlinkTopic } from '../lib/topics'
 import { parseReference } from '../lib/bsb'
 import { safeNoteUrl } from '../lib/noteModel'
@@ -32,6 +32,9 @@ export default function TopicWorkspace(){
   const contents=useMemo(()=>Object.fromEntries(catalog.map(t=>[t.key,topicContent(t,data,data.links)])),[catalog,data])
   const prefs=Object.fromEntries(data.preferences.map(p=>[p.topic_key,p]))
   const selected=catalog.find(t=>t.key===topicKey)
+  // A tag link (/topics?tag=) opens its topic when one matches; otherwise the tag stays as the search.
+  const tagParam=params.get('tag')
+  useEffect(()=>{if(topicKey||!tagParam||loading)return;const match=topicForTag(catalog,tagParam);if(match)navigate(`/topics/${encodeURIComponent(match.key)}`,{replace:true})},[topicKey,tagParam,loading,catalog,navigate])
   useEffect(()=>{if(!selected){if(!topicKey)visited.current=null;return}if(visited.current===selected.key)return;visited.current=selected.key;recordTopicView(selected.key).then(()=>setData(d=>{const old=d.preferences.find(p=>p.topic_key===selected.key)||{};return {...d,preferences:[...d.preferences.filter(p=>p.topic_key!==selected.key),{...old,topic_key:selected.key,view_count:(old.view_count||0)+1,last_viewed:new Date().toISOString()}]}})).catch(()=>setError('The topic is available, but viewing history could not be saved.'))},[selected,topicKey])
   async function preference(topic,values,propagate=false){if(busy)return;setBusy(true);try{const row=await setTopicPreference(user.id,topic.key,values);setData(d=>({...d,preferences:[...d.preferences.filter(p=>p.topic_key!==topic.key),row]}))}catch(e){setError(e.message);if(propagate)throw e}finally{setBusy(false)}}
   function actions(topic){return [{label:'Open Topic',run:()=>navigate(route(topic.key))},{label:prefs[topic.key]?.favorite?'Remove from Favorites':'Add to Favorites',run:()=>preference(topic,{favorite:!prefs[topic.key]?.favorite})},{label:'Add to Collection',run:()=>setModal({mode:'collection',topic})},{label:'Link Note',run:()=>setModal({mode:'note',topic})},{label:'Add Related Resource',run:()=>setModal({mode:'resource',topic})},...(topic.is_personal?[{label:'Edit Topic',run:()=>setModal({mode:'edit',topic})},{label:'Delete Topic',danger:true,run:()=>setModal({mode:'delete',topic})}]:[])]}

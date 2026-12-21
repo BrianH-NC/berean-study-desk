@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Brain, Check, ChevronRight, LibraryBig, Mic, NotebookPen, Play, Plus, ShieldCheck, Users } from 'lucide-react'
+import { Brain, Check, ChevronRight, LibraryBig, Mic, NotebookPen, Play, Plus, ShieldCheck, Tag, Users } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { fetchVerseOfTheDay } from '../lib/votd'
@@ -70,8 +70,9 @@ export default function Home() {
       supabase.from('theology_checks').select('id,title,name,verdict,created_at').order('created_at', { ascending: false }).limit(3),
       supabase.from('sermons').select('id,title,speaker,series,sermon_date,primary_text,primary_ref,study_guide_generated_at').eq('user_id', user.id).order('sermon_date', { ascending: false, nullsFirst: false }).limit(1),
       supabase.from('study_review_cards').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('paused', false).lte('due_date', localDay()),
+      supabase.from('books').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('format', 'print').is('shelf_category', null),
       supabase.from('dgroup_sessions').select('id,title,passage,meeting_date,docs,generating').eq('user_id', user.id).gte('meeting_date', localDay()).order('meeting_date', { ascending: true }).limit(1),
-    ]).then(([books, notes, checks, sermons, due, groups]) => { if (active) setData({ due: due.count || 0, books: books.data || [], notes: notes.data || [], checks: checks.data || [], sermon: sermons.data?.[0] || null, group: groups.data?.[0] || null }) }).catch(() => { if (active) setData({ books: [], notes: [], checks: [], sermon: null, group: null, error: true }) })
+    ]).then(([books, notes, checks, sermons, due, unlabeled, groups]) => { if (active) setData({ due: due.count || 0, unlabeled: unlabeled.count || 0, books: books.data || [], notes: notes.data || [], checks: checks.data || [], sermon: sermons.data?.[0] || null, group: groups.data?.[0] || null }) }).catch(() => { if (active) setData({ books: [], notes: [], checks: [], sermon: null, group: null, error: true }) })
     return () => { active = false }
   }, [user.id])
 
@@ -105,6 +106,7 @@ export default function Home() {
         {others.length > 0 && <section className="today-card" aria-labelledby="plans-heading"><div className="today-row"><h2 id="plans-heading" className="today-h2">Reading plans</h2><Link to="/reading-plans">All plans</Link></div>
           <div className="plan-due-list">{others.map(due => <PlanDueRow key={due.plan.id} due={due} onChange={row => setPlans(rows => rows.map(p => p.id === row.id ? row : p))} />)}</div></section>}
         {data?.due > 0 && <Link className="today-card today-review" to="/review"><span className="today-tile-icon"><Brain size={20} aria-hidden="true" /></span><span><span className="today-kicker">Review &amp; memorize</span><strong>{data.due} card{data.due === 1 ? '' : 's'} due today</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
+        {data?.unlabeled > 0 && <Link className="today-card today-review" to="/shelf/labels/review"><span className="today-tile-icon"><Tag size={20} aria-hidden="true" /></span><span><span className="today-kicker">Library</span><strong>{data.unlabeled} print book{data.unlabeled === 1 ? '' : 's'} need{data.unlabeled === 1 ? 's' : ''} a shelf label</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {(data?.sermon || data?.group) && <section className="today-card" aria-labelledby="week-heading"><h2 id="week-heading" className="today-h2">This week</h2><div className="today-week">
           {data.sermon && <Link className="today-tile" to={`/sermons/${data.sermon.id}`}><span className="today-tile-icon"><Mic size={20} aria-hidden="true" /></span><span><span className="today-muted">Latest sermon{data.sermon.series ? ` · ${data.sermon.series}` : ''}</span><strong>{data.sermon.title || 'Untitled sermon'}</strong><span className="today-muted">{[data.sermon.speaker, data.sermon.primary_text || passageLabel(data.sermon.primary_ref), data.sermon.study_guide_generated_at && 'Study guide ready'].filter(Boolean).join(' · ')}</span></span></Link>}
           {data.group ? <Link className="today-tile" to={`/dgroup/${data.group.id}`}><span className="today-tile-icon today-tile-ochre"><Users size={20} aria-hidden="true" /></span><span><span className="today-muted">D-Group · {new Date(`${data.group.meeting_date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'long' })}</span><strong>{data.group.passage || data.group.title}</strong><span className="today-muted">{DGROUP_DOCS.filter(d => docStatus(data.group, d.id) === 'ready').length} of {DGROUP_DOCS.length} guides ready</span></span></Link>

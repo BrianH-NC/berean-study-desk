@@ -9,6 +9,7 @@ import { fetchBookByISBN } from '../lib/googleBooks'
 import BarcodeScanner from '../components/BarcodeScanner'
 import { preloadBarcodeReaderWhenIdle } from '../lib/barcodeReader'
 import BookCover from '../components/BookCover'
+import AddedBookLabel from '../components/AddedBookLabel'
 import { isValidISBN, normalizeISBN } from '../lib/isbn'
 
 export default function AddBooks() {
@@ -19,6 +20,7 @@ export default function AddBooks() {
   const coverFileRef = useRef(null)
   const lookupBusyRef = useRef(false)
   const metadataIsbnRef = useRef('')
+  const [addedBook, setAddedBook] = useState(null) // just added; offer a shelf label
 
   // Single book: scan, photo, or manual entry
   const [showScanner, setShowScanner] = useState(false)
@@ -133,7 +135,7 @@ export default function AddBooks() {
     setSavingOne(true)
     setOneError('')
     try {
-      const { error } = await supabase.from('books').insert({
+      const { data: added, error } = await supabase.from('books').insert({
         user_id: user.id,
         title: title.trim(),
         author: author.trim() || null,
@@ -145,9 +147,12 @@ export default function AddBooks() {
         description: extraMeta.description || null,
         reading_status: 'unread',
         tags: [],
-      })
+      }).select('id,title,author').single()
       if (error) throw error
-      navigate('/shelf')
+      setAddedBook(added)
+      clearBookMetadata()
+      setIsbn('')
+      window.scrollTo?.({ top: 0, behavior: 'smooth' })
     } catch (err) {
       setOneError(err.message)
     } finally {
@@ -188,9 +193,9 @@ export default function AddBooks() {
         reading_status: 'unread',
         tags: [],
       }))
-      const { error } = await supabase.from('books').insert(rows)
+      const { data: added, error } = await supabase.from('books').insert(rows).select('id')
       if (error) throw error
-      navigate('/shelf')
+      navigate('/shelf/labels/review', { state: { newBookIds: (added || []).map((b) => b.id) } })
     } catch (err) {
       alert('Error adding books: ' + err.message)
     } finally {
@@ -209,6 +214,7 @@ export default function AddBooks() {
         </Link>
       </div>
       <h1 className="!mb-4">Add to My Library</h1>
+      {addedBook && <div className="mb-5"><AddedBookLabel key={addedBook.id} book={addedBook} userId={user.id} onDone={() => navigate('/shelf')} /></div>}
 
       {/* Add one book: scan or type it in */}
       <div className="card mb-5" style={{ padding: '18px 20px' }}>

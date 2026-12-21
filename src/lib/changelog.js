@@ -4,6 +4,15 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.31.0',
+    date: '2026-12-21',
+    title: 'D-Group beside the sermon',
+    changes: [
+      { kind: 'new', text: 'A sermon’s page shows its D-Group session alongside: the meeting date, each guide’s status, and links to open or print it. Without a session yet, Build this week’s session drafts one for Friday.' },
+      { kind: 'improved', text: 'The sermon list keeps to search and series until you have 20 sermons; then Filters appears.' },
+    ],
+  },
+  {
     version: '1.30.0',
     date: '2026-12-20',
     title: 'A quieter note editor',

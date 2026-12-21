@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Check, Pencil, Plus, Printer, RefreshCw, Sparkles, Users } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
@@ -80,7 +80,8 @@ export function DGroupSession() {
   const [sermon, setSermon] = useState(null)
   const [error, setError] = useState('')
   const [working, setWorking] = useState({})
-  const [openDoc, setOpenDoc] = useState('discussion')
+  const [searchParams] = useSearchParams()
+  const [openDoc, setOpenDoc] = useState(() => DGROUP_DOCS.some(d => d.id === searchParams.get('doc')) ? searchParams.get('doc') : 'discussion')
   const [editing, setEditing] = useState(null)
   const [fields, setFields] = useState(null)
 
@@ -181,13 +182,37 @@ export function DGroupPrint() {
 }
 
 // On a sermon: open this sermon's D-Group session, or build one prefilled from it.
-export function DGroupButton({ sermon }) {
+// Beside a sermon: this sermon's D-Group session with each guide's status, or a
+// button that builds one for the coming Friday.
+export function DGroupPanel({ sermon }) {
   const user = useAuth()
   const navigate = useNavigate()
-  const [existing, setExisting] = useState(undefined)
+  const [session, setSession] = useState(undefined)
   const [busy, setBusy] = useState(false)
-  useEffect(() => { let active = true; if (!sermon?.id) return; supabase.from('dgroup_sessions').select('id').eq('user_id', user.id).eq('sermon_id', sermon.id).order('created_at', { ascending: false }).limit(1).then(({ data }) => { if (active) setExisting(data?.[0] || null) }); return () => { active = false } }, [sermon?.id, user.id])
-  if (!sermon?.id || existing === undefined) return null
-  if (existing) return <Link className="btn btn-secondary" to={`/dgroup/${existing.id}`}><Users size={16} aria-hidden="true" />D-Group session</Link>
-  return <button className="btn btn-primary" disabled={busy} onClick={async () => { setBusy(true); try { const row = await createSessionFromSermon(user.id, sermon); navigate(`/dgroup/${row.id}`) } catch (e) { alert(e.message) } finally { setBusy(false) } }}><Users size={16} aria-hidden="true" />Build this week’s D-Group session</button>
+  const [error, setError] = useState('')
+  useEffect(() => {
+    let active = true
+    if (!sermon?.id) return
+    supabase.from('dgroup_sessions').select('id,title,passage,meeting_date,docs,generating').eq('user_id', user.id).eq('sermon_id', sermon.id).order('created_at', { ascending: false }).limit(1)
+      .then(({ data, error }) => { if (active) { if (error) { setError('D-Group could not load.'); setSession(null) } else setSession(data?.[0] || null) } })
+    return () => { active = false }
+  }, [sermon?.id, user.id])
+  async function build() { setBusy(true); setError(''); try { const row = await createSessionFromSermon(user.id, sermon); navigate(`/dgroup/${row.id}`) } catch (e) { setError(e.message) } finally { setBusy(false) } }
+  if (!sermon?.id || session === undefined) return null
+  return <section className="card dg-panel" aria-labelledby="dg-panel-title">
+    <h2 id="dg-panel-title"><Users size={18} aria-hidden="true" />D-Group</h2>
+    {error && <p role="alert">{error}</p>}
+    {session ? <>
+      <p className="dg-muted">{[longDate(session.meeting_date), passageLabel(session.passage)].filter(Boolean).join(' · ')}</p>
+      <ul className="dg-panel-docs">{DGROUP_DOCS.map(d => { const status = docStatus(session, d.id); return <li key={d.id}>
+        <Link to={`/dgroup/${session.id}?doc=${d.id}`}><strong>{d.title}</strong><small>{d.sub}</small></Link>
+        <StatusPill status={status} />
+        {status !== 'empty' && status !== 'generating' && <Link className="btn btn-icon btn-ghost" to={`/dgroup/${session.id}/print/${d.id}`} aria-label={`Print ${d.title}`} title="Print / PDF"><Printer size={16} aria-hidden="true" /></Link>}
+      </li> })}</ul>
+      <Link className="btn btn-secondary" to={`/dgroup/${session.id}`}>Open session</Link>
+    </> : <>
+      <p className="dg-muted">Draft this Friday’s discussion guide and leader guide from this sermon.</p>
+      <button className="btn btn-primary" disabled={busy} onClick={build}>{busy ? 'Building…' : 'Build this week’s session'}</button>
+    </>}
+  </section>
 }

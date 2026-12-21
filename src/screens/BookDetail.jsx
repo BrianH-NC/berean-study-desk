@@ -11,6 +11,7 @@ import { primaryCategory, readingStatus } from '../lib/libraryPresentation'
 import { parseReference } from '../lib/bsb'
 import { runBookCheck } from '../lib/theologyCheck'
 import ChangeCoverDialog from '../components/ChangeCoverDialog'
+import BookPlanDialog from '../components/BookPlanDialog'
 import SimilarBooks from '../components/SimilarBooks'
 import ShelfLabelCard from '../components/ShelfLabelCard'
 import { loadVerdictRules } from '../lib/verdictData'
@@ -43,6 +44,7 @@ export default function BookDetail() {
 
   const [book, setBook] = useState(null) // null = loading, false = not found
   const [rules, setRules] = useState([])
+  const [planOpen, setPlanOpen] = useState(false)
   useEffect(() => { let active = true; loadVerdictRules(user.id).then(r => { if (active) setRules(r) }).catch(() => {}); return () => { active = false } }, [user.id])
   const [check, setCheck] = useState(null) // null = not loaded/none
   const [notes, setNotes] = useState([])
@@ -188,6 +190,7 @@ export default function BookDetail() {
           <div className="flex gap-2 flex-wrap">
             <Link to={`/reading/${book.id}`} className="btn btn-primary">{book.reading_status === 'in-progress' ? 'Continue reading session' : 'Start reading session'}</Link>
             <Link to={`/reading/${book.id}#reading-note`} className="btn btn-secondary">Add note</Link>
+            <button type="button" className="btn btn-secondary" onClick={() => setPlanOpen(true)}>Make a reading plan</button>
             {isLogos(book) && logosOpenUrl(book) && <a href={logosOpenUrl(book)} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">Open in Logos</a>}
             {!editing && <button className="btn btn-secondary" onClick={()=>setEditing(true)}>Edit metadata</button>}
           </div>
@@ -325,6 +328,7 @@ export default function BookDetail() {
           {tab==='details' && <><h2>Details</h2><dl className="book-facts">{[...(isLogos(book) ? [['Logos resource',book.logos_resource_id],['Resource type',book.logos?.type],['Series',book.logos?.series],['License',book.logos?.license]] : []),['Publisher',book.publisher],['Published',book.pub_date],['ISBN',book.isbn],['Pages',book.pages],['Category',primaryCategory(book)],['Tradition',book.tradition],['Location',book.location],['Date Added',book.created_at ? new Date(book.created_at).toLocaleDateString() : null]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl><button className="btn btn-secondary self-start mt-4" onClick={()=>setEditing(true)}>Edit metadata</button><button className="btn btn-ghost self-start" onClick={handleDelete}>Remove from Library</button></>}
         </section>
       </>}
+      {planOpen && <BookPlanDialog book={book} onClose={() => setPlanOpen(false)} />}
       {showCoverPicker && <ChangeCoverDialog isbn={form.isbn.trim()} currentUrl={form.cover_url} onSelect={url=>{setForm({...form,cover_url:url});setShowCoverPicker(false)}} onClose={()=>setShowCoverPicker(false)} />}
     </div>
   )

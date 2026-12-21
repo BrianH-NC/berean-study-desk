@@ -12,8 +12,12 @@ export function addDays(day, count) {
   date.setDate(date.getDate()+count)
   return localDay(date)
 }
+// A reading's date: its own (book plans built from a contents photo), else
+// the plan's start plus its interval.
+export function planItemDate(plan, item, index) { return item?.date || addDays(plan.start_date, index * plan.interval_days) }
+
 export function planQueue(plans, today = localDay()) {
-  return plans.filter(p=>!p.paused&&p.items?.[0]?.mcheyne!=='mcheyne-modified').flatMap(p=>(p.items||[]).map((item,index)=>({plan:p,item,index,date:addDays(p.start_date,index*p.interval_days)})))
+  return plans.filter(p=>!p.paused&&p.items?.[0]?.mcheyne!=='mcheyne-modified').flatMap(p=>(p.items||[]).map((item,index)=>({plan:p,item,index,date:planItemDate(p,item,index)})))
     .filter(row=>!row.plan.completed?.[row.index] && row.date<=today).sort((a,b)=>a.date.localeCompare(b.date))
 }
 export function pageAssignments(first, last, perDay) {

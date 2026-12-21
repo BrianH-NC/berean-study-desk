@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.33.0',
+    date: '2026-12-21',
+    title: 'Reading plans from a book’s contents',
+    changes: [
+      { kind: 'new', text: 'Make a reading plan for a book from a photo of its table of contents. Choose a finish date and the days you read, and each day’s reading ends at a chapter break; long chapters are split into parts.' },
+      { kind: 'new', text: 'Check the chapters and page numbers it read before the plan is made, untick the notes or index, or type the chapters in yourself.' },
+      { kind: 'new', text: 'Start from Make a reading plan on a book’s page in Library, or From a contents photo on Reading Plans.' },
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2026-12-21',
     title: 'Lamplight, the evening theme',

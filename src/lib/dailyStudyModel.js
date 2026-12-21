@@ -27,3 +27,19 @@ export function pageAssignments(first, last, perDay) {
   if(items.length>1500)throw new Error('Use at most 1,500 readings per plan.')
   return items
 }
+
+// Where a plan stands today: its next unfinished reading (due or upcoming),
+// how many readings are due and not done, and overall progress. Null once
+// every reading is done.
+export function planDue(plan, today = localDay()) {
+  const items = plan.items || [], completed = plan.completed || {}
+  let next = null, waiting = 0
+  items.forEach((item, index) => {
+    if (completed[index]) return
+    const date = planItemDate(plan, item, index)
+    if (date <= today) waiting++
+    if (!next) next = { index, item, date }
+  })
+  if (!next) return null
+  return { plan, next, waiting, done: Object.keys(completed).length, total: items.length }
+}

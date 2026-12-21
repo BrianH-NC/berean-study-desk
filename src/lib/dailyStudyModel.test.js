@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { overlaps, addDays, planQueue, pageAssignments } from './dailyStudyModel.js'
+import { overlaps, addDays, planQueue, pageAssignments, planDue } from './dailyStudyModel.js'
 test('passage matching respects book, chapter, verse ranges and whole chapters',()=>{
  const p={book:'John',chapter:3,verseStart:16,verseEnd:18}
  assert.equal(overlaps(p,{book:'John',chapter:'3',verseStart:18}),true)
@@ -24,4 +24,16 @@ test('calendar scheduling survives month, leap-year and daylight-saving boundari
 test('page assignments include a short final reading without gaps or overlap',()=>{
  assert.deepEqual(pageAssignments(10,34,10),[{label:'Pages 10–19',start:10,end:19},{label:'Pages 20–29',start:20,end:29},{label:'Pages 30–34',start:30,end:34}])
  for(const args of [[0,10,1],[10,5,1],[1,20,0],[1,20,1.2],[1,2000,1]])assert.throws(()=>pageAssignments(...args))
+})
+
+test('planDue finds the next reading, counts what is waiting, and uses reading dates', () => {
+  const plan = { start_date: '2026-12-20', interval_days: 1, completed: { 0: 'x' }, items: [
+    { label: 'A', date: '2026-12-20' }, { label: 'B', date: '2026-12-21' }, { label: 'C', date: '2026-12-22' }, { label: 'D', date: '2026-12-28' }] }
+  const due = planDue(plan, '2026-12-22')
+  assert.equal(due.next.item.label, 'B'); assert.equal(due.next.date, '2026-12-21')
+  assert.equal(due.waiting, 2); assert.equal(due.done, 1); assert.equal(due.total, 4)
+  assert.equal(planDue(plan, '2026-12-19').waiting, 0)
+  assert.equal(planDue({ ...plan, completed: { 0: 1, 1: 1, 2: 1, 3: 1 } }), null)
+  // Plans without reading dates fall back to start + interval
+  assert.equal(planDue({ start_date: '2026-12-01', interval_days: 7, completed: {}, items: [{}, {}] }, '2026-12-09').waiting, 2)
 })

@@ -5,7 +5,8 @@ import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { fetchVerseOfTheDay } from '../lib/votd'
 import { ownedRows, saveOwned } from '../lib/dailyStudyData'
-import { localDay, planQueue } from '../lib/dailyStudyModel'
+import { localDay, planDue } from '../lib/dailyStudyModel'
+import PlanDueRow from '../components/PlanDueRow'
 import { MCHEYNE_DAYS, MCHEYNE_TITLE, isMcheynePlan, mcheynePlanItems, mcheyneStart, mcheyneStatus, readingUrl, toggleMcheyneReading } from '../lib/mcheyne'
 import { verdictClass } from '../lib/verdict'
 import { DGROUP_DOCS, docStatus, passageLabel } from '../lib/dgroup'
@@ -29,7 +30,7 @@ function PlanSetup({ onStart, busy }) {
   </section>
 }
 
-function PlanCard({ plan, onToggle, busy, others }) {
+function PlanCard({ plan, onToggle, busy }) {
   const status = mcheyneStatus(plan, localDay())
   if (status.finished) return <section className="today-card today-plan"><div className="today-kicker">{MCHEYNE_TITLE}</div><h2 className="today-plan-title">You finished all {MCHEYNE_DAYS} days.</h2><p className="today-muted">Start a new year from <Link to="/reading-plans">Reading plans</Link>.</p></section>
   const next = status.readings.find(r => !r.done)
@@ -44,7 +45,6 @@ function PlanCard({ plan, onToggle, busy, others }) {
     </li>)}</ul>
     <div className="today-plan-foot">
       {next ? <Link className="btn btn-primary" to={readingUrl(plan, status.index, next)}><Play size={16} aria-hidden="true" />{status.read ? `Continue with ${next.label}` : `Start with ${next.label}`}</Link> : <span className="today-muted">Day {status.index + 1} is done. Tomorrow’s readings will be here.</span>}
-      {others.length > 0 && <span className="today-muted">Also: {others[0].plan.title} · {others.length} waiting <Link to="/reading-plans">Review</Link></span>}
     </div>
   </section>
 }
@@ -76,7 +76,8 @@ export default function Home() {
   }, [user.id])
 
   const mcheyne = useMemo(() => plans?.find(isMcheynePlan) || null, [plans])
-  const others = useMemo(() => plans ? planQueue(plans) : [], [plans])
+  // Every other active plan's next reading, soonest first
+  const others = useMemo(() => (plans || []).filter(p => !p.paused && !isMcheynePlan(p)).map(p => planDue(p)).filter(Boolean).sort((a, b) => a.next.date.localeCompare(b.next.date)), [plans])
 
   async function start(dayNumber) {
     setBusy(true); setPlanError('')
@@ -100,7 +101,9 @@ export default function Home() {
     {planError && <p role="alert" className="today-error">{planError}</p>}
     <div className="today-layout">
       <div className="today-main">
-        {plans === null ? <section className="today-card" role="status">Loading your readings…</section> : mcheyne ? <PlanCard plan={mcheyne} onToggle={toggle} busy={busy} others={others} /> : <PlanSetup onStart={start} busy={busy} />}
+        {plans === null ? <section className="today-card" role="status">Loading your readings…</section> : mcheyne ? <PlanCard plan={mcheyne} onToggle={toggle} busy={busy} /> : <PlanSetup onStart={start} busy={busy} />}
+        {others.length > 0 && <section className="today-card" aria-labelledby="plans-heading"><div className="today-row"><h2 id="plans-heading" className="today-h2">Reading plans</h2><Link to="/reading-plans">All plans</Link></div>
+          <div className="plan-due-list">{others.map(due => <PlanDueRow key={due.plan.id} due={due} onChange={row => setPlans(rows => rows.map(p => p.id === row.id ? row : p))} />)}</div></section>}
         {data?.due > 0 && <Link className="today-card today-review" to="/review"><span className="today-tile-icon"><Brain size={20} aria-hidden="true" /></span><span><span className="today-kicker">Review &amp; memorize</span><strong>{data.due} card{data.due === 1 ? '' : 's'} due today</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {(data?.sermon || data?.group) && <section className="today-card" aria-labelledby="week-heading"><h2 id="week-heading" className="today-h2">This week</h2><div className="today-week">
           {data.sermon && <Link className="today-tile" to={`/sermons/${data.sermon.id}`}><span className="today-tile-icon"><Mic size={20} aria-hidden="true" /></span><span><span className="today-muted">Latest sermon{data.sermon.series ? ` · ${data.sermon.series}` : ''}</span><strong>{data.sermon.title || 'Untitled sermon'}</strong><span className="today-muted">{[data.sermon.speaker, data.sermon.primary_text || passageLabel(data.sermon.primary_ref), data.sermon.study_guide_generated_at && 'Study guide ready'].filter(Boolean).join(' · ')}</span></span></Link>}

@@ -4,6 +4,15 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.33.1',
+    date: '2026-12-21',
+    title: 'Reading plans on Today and on the book',
+    changes: [
+      { kind: 'improved', text: 'Today shows each reading plan’s next reading, with a check to mark it done and a link to open it. A book’s page in Library shows its plan the same way.' },
+      { kind: 'fixed', text: 'Making a reading plan from a contents photo on a phone now lets you choose a photo from your camera roll as well as take a new one.' },
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2026-12-21',
     title: 'Reading plans from a book’s contents',

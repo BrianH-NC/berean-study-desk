@@ -4,10 +4,10 @@ import { Link } from 'react-router-dom'
 import BookCover from './BookCover'
 import AssessmentBadge from './AssessmentBadge'
 import { primaryCategory, readingStatus } from '../lib/libraryPresentation'
-import { shelfLabelText } from '../lib/shelfLabels'
+import { isDigitalCopy, shelfLabelText } from '../lib/shelfLabels'
 import { ruleFor } from '../lib/verdictRules'
 
-const LabelChip = ({ book }) => { const t = shelfLabelText(book); return t ? <span className="library-shelf-chip" title="Shelf label">{t}</span> : <span className="library-shelf-chip is-none">No label</span> }
+const LabelChip = ({ book }) => { const t = shelfLabelText(book); return t ? <span className="library-shelf-chip" title="Shelf label">{t}</span> : isDigitalCopy(book) ? null : <span className="library-shelf-chip is-none">No label</span> }
 const SelectBox = ({ book, selected, onToggle }) => <input type="checkbox" className="library-select" checked={selected.has(book.id)} onChange={() => onToggle(book.id)} aria-label={`Select ${book.title || 'book'} for labels`} />
 
 export default function LibraryCollection({ books, rules = [], assessments, view, libraryFrom, sort, direction, onSort, onEdit, onRemove, assessmentsUnavailable, selecting = false, selected = new Set(), onToggleSelect = () => {} }) {

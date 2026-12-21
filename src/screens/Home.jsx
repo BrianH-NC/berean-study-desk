@@ -10,6 +10,7 @@ import PlanDueRow from '../components/PlanDueRow'
 import { MCHEYNE_DAYS, MCHEYNE_TITLE, isMcheynePlan, mcheynePlanItems, mcheyneStart, mcheyneStatus, readingUrl, toggleMcheyneReading } from '../lib/mcheyne'
 import { verdictClass } from '../lib/verdict'
 import { DGROUP_DOCS, docStatus, passageLabel } from '../lib/dgroup'
+import { needsShelfLabel } from '../lib/shelfLabels'
 import './Today.css'
 
 const greeting = (date = new Date()) => date.getHours() < 12 ? 'Good morning' : date.getHours() < 17 ? 'Good afternoon' : 'Good evening'
@@ -70,9 +71,9 @@ export default function Home() {
       supabase.from('theology_checks').select('id,title,name,verdict,created_at').order('created_at', { ascending: false }).limit(3),
       supabase.from('sermons').select('id,title,speaker,series,sermon_date,primary_text,primary_ref,study_guide_generated_at').eq('user_id', user.id).order('sermon_date', { ascending: false, nullsFirst: false }).limit(1),
       supabase.from('study_review_cards').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('paused', false).lte('due_date', localDay()),
-      supabase.from('books').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('format', 'print').is('shelf_category', null),
+      supabase.from('books').select('id,book_files(id)').eq('user_id', user.id).eq('format', 'print').is('shelf_category', null),
       supabase.from('dgroup_sessions').select('id,title,passage,meeting_date,docs,generating').eq('user_id', user.id).gte('meeting_date', localDay()).order('meeting_date', { ascending: true }).limit(1),
-    ]).then(([books, notes, checks, sermons, due, unlabeled, groups]) => { if (active) setData({ due: due.count || 0, unlabeled: unlabeled.count || 0, books: books.data || [], notes: notes.data || [], checks: checks.data || [], sermon: sermons.data?.[0] || null, group: groups.data?.[0] || null }) }).catch(() => { if (active) setData({ books: [], notes: [], checks: [], sermon: null, group: null, error: true }) })
+    ]).then(([books, notes, checks, sermons, due, unlabeled, groups]) => { if (active) setData({ due: due.count || 0, unlabeled: (unlabeled.data || []).filter(needsShelfLabel).length, books: books.data || [], notes: notes.data || [], checks: checks.data || [], sermon: sermons.data?.[0] || null, group: groups.data?.[0] || null }) }).catch(() => { if (active) setData({ books: [], notes: [], checks: [], sermon: null, group: null, error: true }) })
     return () => { active = false }
   }, [user.id])
 

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { SHELF_TAXONOMY, canonicalISBN, keysFromCodes, parseShelfSeed, planShelfSeed, shelfLabelLines, shelfLabelValues, shelfSubcategory, sortShelfOrder, suggestFilingName } from './shelfLabels.js'
+import { SHELF_TAXONOMY, canonicalISBN, isDigitalCopy, needsShelfLabel, keysFromCodes, parseShelfSeed, planShelfSeed, shelfLabelLines, shelfLabelValues, shelfSubcategory, sortShelfOrder, suggestFilingName } from './shelfLabels.js'
 
 const book = (id, category, subcategory, author, title, extra = {}) => ({ id, shelf_category: category, shelf_subcategory: subcategory, shelf_author: author, title, ...extra })
 
@@ -104,4 +104,13 @@ test('seed dry run reports every status and never merges editions', () => {
 
 test('seed header is validated', () => {
   assert.match(parseShelfSeed('Author,Title,ISBN\nx,y,z').error, /missing isbn/)
+})
+
+test('needsShelfLabel skips labeled books and uploaded ebooks', () => {
+  const blank = { shelf_category: null, shelf_subcategory: null, shelf_author: null }
+  assert.equal(needsShelfLabel({ ...blank }), true)
+  assert.equal(needsShelfLabel({ ...blank, book_files: [] }), true)
+  assert.equal(needsShelfLabel({ ...blank, book_files: [{ id: 'f1' }] }), false)
+  assert.equal(needsShelfLabel({ shelf_category: 'doct', shelf_subcategory: 'god_christ', shelf_author: 'PACKER' }), false)
+  assert.equal(isDigitalCopy({ book_files: [{ id: 'f1' }] }), true)
 })

@@ -4,7 +4,7 @@ import { ArrowLeft, FileUp, Sparkles } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { suggestShelfLabels } from '../lib/shelfSuggest'
-import { SEED_STATUSES, hasShelfLabel, parseShelfSeed, planShelfSeed, shelfLabelLines, shelfLabelText, shelfLabelValues, suggestFilingName } from '../lib/shelfLabels'
+import { SEED_STATUSES, hasShelfLabel, needsShelfLabel, isDigitalCopy, parseShelfSeed, planShelfSeed, shelfLabelLines, shelfLabelText, shelfLabelValues, suggestFilingName } from '../lib/shelfLabels'
 import { ShelfLabelFields } from '../components/ShelfLabelCard'
 import './LabelPrint.css'
 
@@ -45,7 +45,7 @@ export default function LabelReview() {
   const [suggestError, setSuggestError] = useState('')
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('books').select('id,title,author,isbn,subjects,shelf_category,shelf_subcategory,shelf_author').eq('user_id', user.id).eq('format', 'print').order('title')
+    const { data, error } = await supabase.from('books').select('id,title,author,isbn,subjects,shelf_category,shelf_subcategory,shelf_author,book_files(id)').eq('user_id', user.id).eq('format', 'print').order('title')
     if (error) setLoadError('Your books could not be loaded. Reload to try again.'); else { setLoadError(''); setBooks(data || []) }
   }, [user.id])
   useEffect(() => { void load() }, [load])
@@ -80,7 +80,8 @@ export default function LabelReview() {
     setPicked({}); await load(); setBusy('')
   }
 
-  const allUnlabeled = useMemo(() => (books || []).filter(b => !hasShelfLabel(b)), [books])
+  const allUnlabeled = useMemo(() => (books || []).filter(needsShelfLabel), [books])
+  const shelfBooks = useMemo(() => (books || []).filter(b => !isDigitalCopy(b)), [books])
   const unlabeled = useMemo(() => (newIds ? allUnlabeled.filter(b => newIds.has(b.id)) : allUnlabeled), [allUnlabeled, newIds])
 
   async function suggest() {
@@ -117,7 +118,7 @@ export default function LabelReview() {
       <h1>Shelf label review</h1>
       <p className="mb-0">Assign shelf labels in bulk. Nothing is written until you apply, and only books without a label are changed unless you tick Replace on a row. Book details are never changed.</p>
       {loadError && <p role="alert">{loadError}</p>}
-      {books && <p className="label-scope">{books.length - allUnlabeled.length} of {books.length} books labeled · {allUnlabeled.length} without a label</p>}
+      {books && <p className="label-scope">{shelfBooks.length - allUnlabeled.length} of {shelfBooks.length} books labeled · {allUnlabeled.length} without a label{books.length > shelfBooks.length ? ` · ${books.length - shelfBooks.length} uploaded ebook${books.length - shelfBooks.length === 1 ? '' : 's'} left out` : ''}</p>}
       {books && newIds && <p className="label-scope" role="status">Showing the {newIds.size} book{newIds.size === 1 ? '' : 's'} you just added{unlabeled.length < newIds.size ? ` (${unlabeled.length} still need${unlabeled.length === 1 ? 's' : ''} a label)` : ''}. <button type="button" className="btn btn-ghost" onClick={() => navigate(location.pathname, { replace: true, state: null })}>Show every unlabeled book</button></p>}
 
       {report && <div className="label-report" role="status"><strong>{count('changed')} labeled.</strong>{count('skipped') ? ` ${count('skipped')} skipped because the book changed since review.` : ''}{count('failed') ? ` ${count('failed')} failed.` : ''}

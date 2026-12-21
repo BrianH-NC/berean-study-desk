@@ -1,0 +1,14 @@
+.plan-due{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--bsd-border)}
+.plan-due:first-child{border-top:0}
+.plan-due-link{display:flex;align-items:center;gap:8px;min-width:0;color:inherit;text-decoration:none}
+.plan-due-link>span{display:flex;flex-direction:column;min-width:0;flex:1}
+.plan-due-link:hover strong{color:var(--bsd-forest)}
+.plan-due-title{font:500 12px/1.4 Inter,sans-serif;color:var(--bsd-forest)}
+.plan-due strong{font:500 15px/1.4 Inter,sans-serif;overflow-wrap:anywhere}
+.plan-due small{font:12px/1.4 Inter,sans-serif;color:var(--bsd-muted)}
+.plan-due-error{grid-column:1/-1;margin:0;font-size:13px}
+.plan-due-list{margin:4px 0 0}
+.plan-due .today-check{width:26px;height:26px;flex:none;border-radius:999px;border:1.5px solid var(--bsd-control-border);background:var(--bsd-surface);color:var(--bsd-on-accent);display:grid;place-items:center;cursor:pointer}
+.plan-due .today-check:hover{border-color:var(--bsd-forest)}
+.plan-due .today-check:disabled{background:var(--bsd-forest);border-color:var(--bsd-forest)}
+.plan-due-done{margin:8px 0 0;font:14px/1.5 Inter,sans-serif;color:var(--bsd-muted)}

@@ -12,6 +12,7 @@ import { parseReference } from '../lib/bsb'
 import { runBookCheck } from '../lib/theologyCheck'
 import ChangeCoverDialog from '../components/ChangeCoverDialog'
 import BookPlanDialog from '../components/BookPlanDialog'
+import BookPlanStatus from '../components/BookPlanStatus'
 import SimilarBooks from '../components/SimilarBooks'
 import ShelfLabelCard from '../components/ShelfLabelCard'
 import { loadVerdictRules } from '../lib/verdictData'
@@ -45,6 +46,7 @@ export default function BookDetail() {
   const [book, setBook] = useState(null) // null = loading, false = not found
   const [rules, setRules] = useState([])
   const [planOpen, setPlanOpen] = useState(false)
+  const [planKey, setPlanKey] = useState(0)
   useEffect(() => { let active = true; loadVerdictRules(user.id).then(r => { if (active) setRules(r) }).catch(() => {}); return () => { active = false } }, [user.id])
   const [check, setCheck] = useState(null) // null = not loaded/none
   const [notes, setNotes] = useState([])
@@ -197,6 +199,7 @@ export default function BookDetail() {
         </div>
       </header>
       <ShelfLabelCard book={book} verdict={effectiveVerdict(book, rules, check).verdict} userId={user.id} onSaved={values => setBook(prev => ({ ...prev, ...values }))} />
+      <BookPlanStatus bookId={book.id} refreshKey={planKey} />
       {contextError && <div className="card mb-4" role="alert"><p>Some notes or assessment information could not be loaded.</p><button className="btn btn-secondary self-start" onClick={load}>Retry</button></div>}
       {editing ? (
             <div className="card mb-5" style={{ padding: '18px 20px' }}>
@@ -328,7 +331,7 @@ export default function BookDetail() {
           {tab==='details' && <><h2>Details</h2><dl className="book-facts">{[...(isLogos(book) ? [['Logos resource',book.logos_resource_id],['Resource type',book.logos?.type],['Series',book.logos?.series],['License',book.logos?.license]] : []),['Publisher',book.publisher],['Published',book.pub_date],['ISBN',book.isbn],['Pages',book.pages],['Category',primaryCategory(book)],['Tradition',book.tradition],['Location',book.location],['Date Added',book.created_at ? new Date(book.created_at).toLocaleDateString() : null]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value ?? '—'}</dd></div>)}</dl><button className="btn btn-secondary self-start mt-4" onClick={()=>setEditing(true)}>Edit metadata</button><button className="btn btn-ghost self-start" onClick={handleDelete}>Remove from Library</button></>}
         </section>
       </>}
-      {planOpen && <BookPlanDialog book={book} onClose={() => setPlanOpen(false)} />}
+      {planOpen && <BookPlanDialog book={book} onClose={() => setPlanOpen(false)} onCreated={() => setPlanKey(k => k + 1)} />}
       {showCoverPicker && <ChangeCoverDialog isbn={form.isbn.trim()} currentUrl={form.cover_url} onSelect={url=>{setForm({...form,cover_url:url});setShowCoverPicker(false)}} onClose={()=>setShowCoverPicker(false)} />}
     </div>
   )

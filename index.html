@@ -4,8 +4,12 @@
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/branding/modern-heritage/mark.svg" />
     <link rel="manifest" href="/branding/modern-heritage/site.webmanifest" />
-    <meta name="theme-color" content="#0F3D2E" />
-    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#F7F6F3" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Pick Lamplight before the first paint (lib/theme.js keeps it in step after).
+      try { var c = localStorage.getItem('bsd-appearance'); if (c === 'dark' || (c !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)) document.documentElement.setAttribute('data-scheme', 'dark') } catch (e) {}
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Berean Study Desk</title>
     <meta name="description" content="Berean Study Desk is a personal Bible study and theological research application that brings Scripture, study tools, resources, notes, and research together in one workspace." />

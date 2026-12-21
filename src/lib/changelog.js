@@ -4,6 +4,16 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.32.0',
+    date: '2026-12-21',
+    title: 'Lamplight, the evening theme',
+    changes: [
+      { kind: 'new', text: 'Lamplight is a warm dark theme for evening study. It follows your device: when your phone or computer switches to dark, so does the Study Desk.' },
+      { kind: 'new', text: 'Settings › Appearance lets you choose Automatic, Light or Lamplight on each device.' },
+      { kind: 'improved', text: 'Verse highlights keep their colors in Lamplight as soft, darker tints, so the text stays easy to read.' },
+    ],
+  },
+  {
     version: '1.31.0',
     date: '2026-12-21',
     title: 'D-Group beside the sermon',

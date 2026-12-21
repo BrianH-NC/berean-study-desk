@@ -20,6 +20,8 @@
   --bsd-primary-hover: #173D60;
   --bsd-selected: #E6EEF6;        /* accent-soft */
   --bsd-ochre-soft: #FBF1DC;
+  --bsd-on-accent: #FFFFFF;       /* text on accent fills */
+  --bsd-shadow: rgba(28, 27, 25, .14);
   --color-bg: var(--bsd-parchment);
   --color-surface: var(--bsd-surface);
   --color-text: var(--bsd-charcoal);
@@ -63,6 +65,54 @@
   --verdict-distinctive-text: #11676E;
   --verdict-unassessed-bg: #EFEDE8;
   --verdict-unassessed-text: #5C5850;
+}
+
+/* Lamplight: the evening theme. Set on <html data-scheme="dark"> by lib/theme.js,
+   following the device setting unless Settings › Appearance chooses one. */
+:root[data-scheme="dark"] {
+  color-scheme: dark;
+  --bsd-forest: #8DB4DE;
+  --bsd-gold: #D9A55A;
+  --bsd-parchment: #181613;
+  --bsd-charcoal: #ECE6DA;
+  --bsd-surface: #211F1B;
+  --bsd-surface-2: #1C1A17;
+  --bsd-muted: #ADA596;
+  --bsd-border: #3A362F;
+  --bsd-control-border: #857E71;
+  --bsd-primary-hover: #A9C7E7;
+  --bsd-selected: #283442;
+  --bsd-ochre-soft: #3A3020;
+  --bsd-on-accent: #10202F;
+  --bsd-shadow: rgba(0, 0, 0, .5);
+  --color-neutral-100: #211F1B;
+  --color-neutral-200: #2A2723;
+  --color-neutral-300: #3A362F;
+  --color-neutral-400: #857E71;
+  --color-neutral-500: #9E968A;
+  --color-neutral-600: #ADA596;
+  --color-neutral-700: #C7C0B3;
+  --color-neutral-800: #DDD7CB;
+  --color-neutral-900: #ECE6DA;
+  --color-accent-100: #24303D;
+  --color-accent-200: #2F4052;
+  --color-accent-300: #4A6886;
+  --color-accent-400: #6F95BD;
+  --color-accent-500: #8DB4DE;
+  --color-accent-600: #A9C7E7;
+  --color-accent-700: #8DB4DE;
+  --color-accent-800: #C4D8EE;
+  --color-accent-900: #E1ECF7;
+  --verdict-sound-bg: #1E3327;
+  --verdict-sound-text: #8FD0A8;
+  --verdict-caution-bg: #382D16;
+  --verdict-caution-text: #E8C170;
+  --verdict-concern-bg: #3C2220;
+  --verdict-concern-text: #F0A097;
+  --verdict-distinctive-bg: #173335;
+  --verdict-distinctive-text: #84D0D4;
+  --verdict-unassessed-bg: #2A2824;
+  --verdict-unassessed-text: #B8B0A2;
 }
 
 @layer base {

@@ -1,12 +1,14 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { fetchChapter, parseReference, formatReference } from '../lib/bsb'
 import { scriptureDocument, scriptureUrl } from '../lib/noteScripture'
 
-export default function NoteScripture({editor, note, onChange, currentPassage}) {
+export default function NoteScripture({editor, note, onChange, currentPassage, controlRef}) {
   const [open,setOpen]=useState(false),[input,setInput]=useState(''),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('')
   const request=useRef(0),position=useRef(null)
   const refs=(note.ref||'').split(';').map(s=>s.trim()).filter(Boolean)
   function start(){position.current=editor.state.selection.to;setOpen(true);setMessage('')}
+  // The editor's insert menu opens the picker at the writing position.
+  useEffect(()=>{if(!controlRef)return;controlRef.current={start};return()=>{controlRef.current=null}})
   async function lookup(value){
     const token=++request.current;setInput(value);setPreview(null);setError('');setMessage('');setBusy(false)
     const parsed=parseReference(value.replace(/[–—]/g,'-'))

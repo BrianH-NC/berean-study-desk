@@ -17,7 +17,7 @@ export default function UserAvatar({ user, size = 38 }) {
     return () => { active = false; clearInterval(timer) }
   }, [path])
   const url = path ? (photo?.path === path ? photo.url : null) : user?.user_metadata?.bsd_avatar_path === null ? null : googlePhoto
-  return <span aria-hidden="true" style={{ display:'inline-flex', flexShrink:0, width:size, height:size, minWidth:size, minHeight:size, borderRadius:'50%', overflow:'hidden', alignItems:'center', justifyContent:'center', background:'var(--bsd-forest)', color:'white', fontFamily:'Inter,sans-serif', fontSize:size / 3 }}>
+  return <span aria-hidden="true" style={{ display:'inline-flex', flexShrink:0, width:size, height:size, minWidth:size, minHeight:size, borderRadius:'50%', overflow:'hidden', alignItems:'center', justifyContent:'center', background:'var(--bsd-forest)', color:'var(--bsd-on-accent)', fontFamily:'Inter,sans-serif', fontSize:size / 3 }}>
     {url && url !== failedUrl ? <img src={url} alt="" referrerPolicy="no-referrer" style={{ display:'block', width:size, height:size, maxWidth:'none', objectFit:'cover' }} onError={() => setFailedUrl(url)} /> : name.split(/\s+/).map(word => word[0]).slice(0,2).join('').toUpperCase()}
   </span>
 }

@@ -1,10 +1,10 @@
 import { takeDestination } from './lib/signInDestination'
 import AccountLink from './components/AccountLink'
-import StudyReminderBanner from './components/StudyReminderBanner'
-const StudyTools = lazy(() => import('./screens/StudyTools'))
+const WordStudyPage = lazy(() => import('./screens/WordStudyPage'))
+const StudyReview = lazy(() => import('./screens/StudyReview'))
 const WhatsNew = lazy(() => import('./screens/WhatsNew'))
 import { createContext, useContext, useEffect, useState, lazy, Suspense } from 'react'
-import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import Auth from './components/Auth'
 import Sidebar from './components/Sidebar'
@@ -29,10 +29,8 @@ const LogosLibrary = lazy(() => import('./screens/LogosLibrary'))
 const LogosImport = lazy(() => import('./screens/LogosImport'))
 import BibleStudy from './screens/BibleStudy'
 import NotesTrash from './screens/NotesTrash'
-import StudySessions from './screens/StudySessions'
 const ReadingPlans = lazy(() => import('./screens/ReadingPlans'))
 const PrayerJournal = lazy(() => import('./screens/PrayerJournal'))
-import Quotations from './screens/Quotations'
 import Search from './screens/Search'
 import TopicIndex from './screens/TopicIndex'
 const SermonIndex = lazy(() => import('./screens/SermonIndex'))
@@ -52,6 +50,14 @@ import About from './screens/About'
 export const AuthContext = createContext(null)
 export const useAuth = () => useContext(AuthContext)
 
+// The old Study Tools page split up: review has its own page, packets live in
+// the Notes menu, reminders are gone, and the language tools are Word study.
+function StudyToolsRedirect() {
+  const tool = useSearchParams()[0].get('tool')
+  const to = tool === 'words' || tool === 'variants' ? `/word-study?tool=${tool}` : tool === 'packets' ? '/notebook' : tool === 'reminders' ? '/' : '/review'
+  return <Navigate to={to} replace />
+}
+
 function ProtectedLayout() {
   const user=useAuth()
   const { pathname } = useLocation()
@@ -61,7 +67,6 @@ function ProtectedLayout() {
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <Sidebar user={user} />
       <main id="main-content" tabIndex={-1} className="app-main flex-1 min-w-0">
-        <StudyReminderBanner userId={user.id}/>
         {!hasPageAccount && <div className="bsd-account-row"><AccountLink user={user}/></div>}
         <Suspense fallback={<p role="status">Loading workspace…</p>}><Routes>
           <Route path="/" element={<Home />} />
@@ -90,9 +95,11 @@ function ProtectedLayout() {
           <Route path="/reading/:bookId" element={<Reading />} />
           <Route path="/reading-plans" element={<ReadingPlans />} />
           <Route path="/prayer" element={<PrayerJournal />} />
-          <Route path="/quotations" element={<Quotations />} />
-          <Route path="/study-sessions" element={<StudySessions />} />
-          <Route path="/study-tools" element={<StudyTools />} />
+          <Route path="/quotations" element={<Navigate to="/notebook?type=quotation" replace />} />
+          <Route path="/study-sessions" element={<Navigate to="/bible?layouts=1" replace />} />
+          <Route path="/study-tools" element={<StudyToolsRedirect />} />
+          <Route path="/word-study" element={<WordStudyPage />} />
+          <Route path="/review" element={<StudyReview />} />
           <Route path="/bible" element={<BibleStudy />} />
           <Route path="/search" element={<Search />} />
           <Route path="/sermons" element={<SermonIndex />} />

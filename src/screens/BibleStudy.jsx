@@ -7,6 +7,7 @@ import VerseParallel from '../components/VerseParallel'
 import { DEITY_PRONOUN_TRANSLATIONS, classifyParts, loadHighlightSettings, repeatedWords, saveHighlightSettings, verseStartsSentence } from '../lib/studyHighlights'
 import PassageConnections, { usePassageConnections, PassageNoteDialog } from '../components/PassageConnections'
 import StudySessionBar from '../components/StudySessionBar'
+import LayoutList from '../components/LayoutList'
 import SessionNote from '../components/SessionNote'
 import AccountLink from '../components/AccountLink'
 import { restoreBibleSelection, saveBibleSelection, restoreBiblePassage, saveBiblePassage, DEFAULT_PASSAGE } from '../lib/bibleSelection'
@@ -14,7 +15,7 @@ import {preferencesFor,orderedTranslations} from '../lib/preferences'
 import SermonBiblePanel from '../components/SermonStudy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Search as SearchIcon, ChevronLeft, ChevronRight, Copy, NotebookPen, X, Loader2, BookOpen, Link2, Languages, FileText, MapPin, Clock, ChartColumn, ChevronDown, Columns3, SlidersHorizontal, Maximize2, Minimize2 } from 'lucide-react'
+import { Search as SearchIcon, ChevronLeft, ChevronRight, Copy, NotebookPen, X, Loader2, BookOpen, Link2, Languages, FileText, MapPin, Clock, ChartColumn, ChevronDown, Columns3, SlidersHorizontal, Maximize2, Minimize2, Highlighter, LayoutTemplate, FolderOpen, Brain } from 'lucide-react'
 import {
   OT_BOOKS,
   NT_BOOKS,
@@ -25,6 +26,15 @@ import {
   formatReference,
 } from '../lib/bsb'
 import { CANONICAL_BOOKS } from '../lib/entries'
+import HighlightPicker from '../components/HighlightPicker'
+import HighlightList from '../components/HighlightList'
+import { HIGHLIGHT_PALETTE, autoColorVariables, paletteColor } from '../lib/highlightPalette'
+import { clearVerseHighlights, highlightVerses, loadChapterHighlights } from '../lib/verseHighlights'
+import { useHighlightLabels } from '../lib/useHighlightLabels'
+import { saveOwned } from '../lib/dailyStudyData'
+import { localDay } from '../lib/dailyStudyModel'
+import { studyPassage } from '../lib/studyPassage'
+import { alreadyInDeck, passageCard } from '../lib/reviewCards'
 import {
   STUDY_COMMENTARIES,
   commentariesForBook,
@@ -236,7 +246,7 @@ export default function BibleStudy() {
   const [selectionSaveError, setSelectionSaveError] = useState(false)
   const availableTranslations = orderedTranslations(ALL_TRANSLATIONS,prefs)
   const [variantRequest,setVariantRequest] = useState(null)
-  const [searchParams] = useSearchParams()
+  const [searchParams, setSearchParams] = useSearchParams()
   // Reopen the last passage read, unless the URL names one (deep links and
   // study sessions set their own passage below).
   const [initialPassage] = useState(() => {
@@ -281,6 +291,18 @@ export default function BibleStudy() {
   function toggleHighlight(key) {
     setHighlights((h) => { const next = { ...h, [key]: !h[key] }; saveHighlightSettings(next); return next })
   }
+  function setAutoColor(key, color) {
+    setHighlights((h) => { const next = { ...h, colors: { ...h.colors, [key]: color } }; saveHighlightSettings(next); return next })
+  }
+  // Personal verse highlights for the open chapter: { verse: color }.
+  const [labels, saveLabels] = useHighlightLabels()
+  const [verseColors, setVerseColors] = useState({})
+  const [hlPickerOpen, setHlPickerOpen] = useState(false)
+  const [hlListOpen, setHlListOpen] = useState(false)
+  // /study-sessions redirects here with ?layouts so the saved layouts show.
+  const [layoutsOpen, setLayoutsOpen] = useState(() => searchParams.has('layouts'))
+  const [hlStatus, setHlStatus] = useState('')
+  const [scrollVerse, setScrollVerse] = useState(null)
   // Below 1100px the study panel is a bottom sheet over the text instead of a
   // second column, and on phones parallel translations interleave verse by verse,
   // so the page has one scroll.
@@ -603,6 +625,34 @@ export default function BibleStudy() {
     goTo(parsed.book, parsed.chapter, parsed.verseStart, parsed.verseEnd)
   }
 
+  useEffect(() => {
+    let active = true
+    setVerseColors({}); setHlPickerOpen(false)
+    loadChapterHighlights(book, chapter).then(colors => { if (active) setVerseColors(colors) }).catch(() => { if (active) setHlStatus('Your highlights could not be loaded for this chapter.') })
+    return () => { active = false }
+  }, [book, chapter])
+  useEffect(() => {
+    if (!scrollVerse || scrollVerse.book !== book || scrollVerse.chapter !== chapter || !verses?.length) return
+    readerRef.current?.querySelector(`[data-verse="${scrollVerse.verse}"]`)?.scrollIntoView({ block: 'center' })
+    setScrollVerse(null)
+  }, [scrollVerse, book, chapter, verses])
+
+  async function applyVerseHighlight(color) {
+    const chosen = [...selectedVerses]
+    const before = verseColors
+    setVerseColors(c => { const next = { ...c }; for (const v of chosen) { if (color) next[v] = color; else delete next[v] } return next })
+    setHlPickerOpen(false)
+    try {
+      if (color) await highlightVerses(user.id, book, chapter, chosen, color)
+      else await clearVerseHighlights(book, chapter, chosen)
+      setHlStatus(color ? `Highlighted ${selectionRef} as ${labels[color]}.` : `Removed the highlight from ${selectionRef}.`)
+      setSelectedVerses(new Set())
+    } catch (err) {
+      setVerseColors(before)
+      setHlStatus(`Could not save the highlight. ${err.message || ''}`.trim())
+    }
+  }
+
   function toggleVerse(v) {
     setSelectedVerses((prev) => {
       const next = new Set(prev)
@@ -654,9 +704,24 @@ export default function BibleStudy() {
 
   const readingMeta = ALL_TRANSLATIONS.find((t) => t.id === readingTranslation) || BSB_OPTION
   const passageRef = formatReference(book, chapter, verseRange?.start, verseRange?.end)
+  // Add the selected verses to the Review & memorize deck (cards use BSB wording).
+  const [memorizing, setMemorizing] = useState(false)
+  async function memorizeSelection() {
+    const ref = selectionRef
+    setMemorizing(true); setHlStatus('')
+    try { await saveOwned('study_review_cards', user.id, null, passageCard(await studyPassage(ref), localDay())); setHlStatus(`Added ${ref} to your review deck.`) }
+    catch (err) { setHlStatus(alreadyInDeck(err) ? `${ref} is already in your review deck.` : `Could not add ${ref} to review. ${err.message}`) }
+    finally { setMemorizing(false) }
+  }
   const draftNote = (analysis = false) => navigate('/notebook/new', {state:{sermon_id:searchParams.get('sermon'),ref:selectionRef || passageRef, body:analysis ? 'Observations\n\nThemes and repeated words:\n\nPeople and places:\n\nWhat does this reveal about God?\n\nApplication:\n' : selectionText ? `“${selectionText}”` : ''}})
   const columns = [{id:readingTranslation, meta:readingMeta, entry:{status:verses === null?'loading':'ready', verses:displayedVerses, copyright:verses?.copyright}}, ...(showCompare ? compareIds.filter(id=>id!==readingTranslation).map(id=>({id,meta:ALL_TRANSLATIONS.find(t=>t.id===id),entry:compareData[id]})) : [])]
   const sessionState={book,chapter,verseRange,translation:readingTranslation,compare:compareIds,parallel:showCompare,commentaryId,showCommentary,showCrossRefs,sermonId:sessionSermonId,noteId:sessionNoteId}
+  // Start from the live URL: closing the dialog and opening a layout land before
+  // the next render, and the router's own params would still be the old ones.
+  const updateParams=(change,options)=>{const p=new URLSearchParams(window.location.search);change(p);setSearchParams(p,options)}
+  function saveLayout(){updateParams(p=>{p.delete('layouts');p.delete('session');p.set('study','new')})}
+  async function openLayout(row){try{await sessionSaveRef.current?.flush()}catch{/* The note keeps its own unsaved warning. */}updateParams(p=>{p.delete('layouts');p.delete('study');p.set('session',row.id)})}
+  function closeLayouts(){setLayoutsOpen(false);updateParams(p=>p.delete('layouts'),{replace:true})}
   function restoreSession(state){
     const validBook=CANONICAL_BOOKS.includes(state.book)?state.book:'John'
     goTo(validBook,Math.max(1,Number(state.chapter)||1),state.verseRange?.start,state.verseRange?.end)
@@ -689,7 +754,8 @@ export default function BibleStudy() {
   }
   // One verse: in the reading translation (`anchor`) it can be selected; in any translation a word opens Word Study.
   function verseSpan(v, rows, anchor, translation) {
-    return <span key={v.number}><span className={anchor&&selectedVerses.has(v.number)?'is-selected':''} role={anchor?'button':undefined} tabIndex={anchor?0:undefined} aria-pressed={anchor?selectedVerses.has(v.number):undefined} aria-label={anchor?`Select verse ${v.number}: ${v.text}`:undefined} onClick={anchor?()=>toggleVerse(v.number):undefined} onContextMenu={e=>{e.preventDefault();openWordStudy(v,translation)}} onKeyDown={anchor?e=>{if(e.key==='F10'&&e.shiftKey){e.preventDefault();openWordStudy(v,translation);return}if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleVerse(v.number)}}:undefined}><sup>{v.number}</sup><StudyWords text={v.text} kinds={kindsFor(rows,v,translation)} onStudy={(word,index)=>openWordStudy(v,translation,word,index)}/>{' '}</span>{anchor && connections.notesAtVerse(v.number).map(note=><button className="verse-note-indicator" key={note.id} title={note.title||'Verse note'} aria-label={`Read or edit note on verse ${v.number}: ${note.title||'Untitled'}`} onClick={()=>openVerseNote(note)}><NotebookPen size={12}/></button>)}</span>
+    const hl = verseColors[v.number]
+    return <span key={v.number}><span data-verse={anchor?v.number:undefined} className={[anchor&&selectedVerses.has(v.number)?'is-selected':'',hl?`verse-hl verse-hl-${hl}`:''].filter(Boolean).join(' ')||undefined} title={hl?labels[hl]:undefined} role={anchor?'button':undefined} tabIndex={anchor?0:undefined} aria-pressed={anchor?selectedVerses.has(v.number):undefined} aria-label={anchor?`Select verse ${v.number}${hl?`, highlighted ${labels[hl]}`:''}: ${v.text}`:undefined} onClick={anchor?()=>toggleVerse(v.number):undefined} onContextMenu={e=>{e.preventDefault();openWordStudy(v,translation)}} onKeyDown={anchor?e=>{if(e.key==='F10'&&e.shiftKey){e.preventDefault();openWordStudy(v,translation);return}if(e.key==='Enter'||e.key===' '){e.preventDefault();toggleVerse(v.number)}}:undefined}><sup>{v.number}</sup><StudyWords text={v.text} kinds={kindsFor(rows,v,translation)} onStudy={(word,index)=>openWordStudy(v,translation,word,index)}/>{' '}</span>{anchor && connections.notesAtVerse(v.number).map(note=><button className="verse-note-indicator" key={note.id} title={note.title||'Verse note'} aria-label={`Read or edit note on verse ${v.number}: ${note.title||'Untitled'}`} onClick={()=>openVerseNote(note)}><NotebookPen size={12}/></button>)}</span>
   }
   function renderVerses(rows, anchor, translation) {
     return <div className="bible-verse-text">{(rows || []).filter(inRange).map(v=>verseSpan(v,rows,anchor,translation))}</div>
@@ -712,7 +778,7 @@ export default function BibleStudy() {
       {ready.filter(c => c.rows.copyright).map(c => <small key={c.id} className="bible-attribution">{c.meta?.short}: {c.rows.copyright}</small>)}
     </div>
   }
-  return <div className="page bible-desk" style={{'--reading-size':prefs.fontSize+'px','--reading-line':prefs.lineHeight}}>
+  return <div className="page bible-desk" style={{'--reading-size':prefs.fontSize+'px','--reading-line':prefs.lineHeight,...autoColorVariables(highlights.colors)}}>
     <div className="bible-topbar">
       <form className="bible-lookup" onSubmit={handleQuickRef} role="search">
         <SearchIcon size={19}/><input aria-label="Passage or Bible search" value={quickRef} onChange={e=>setQuickRef(e.target.value)} placeholder="Go to a passage (John 3:16) or search…"/>
@@ -721,7 +787,7 @@ export default function BibleStudy() {
       <AccountLink user={user}/>
     </div>
     <header className="bible-title"><h1>Bible</h1></header>
-    {sessionMode?<StudySessionBar state={sessionState} onRestore={restoreSession} onReady={setSessionReady} onNote={setSessionNoteId} onSermon={setSessionSermonId} saveRef={sessionSaveRef}/>:<div className="session-actions mb-3"><Link className="btn btn-secondary" to={`/bible?${new URLSearchParams({book,chapter:String(chapter),study:'new',...(searchParams.get('sermon')?{sermon:searchParams.get('sermon')}:{})})}`}>Start a Study Session</Link><Link className="btn btn-ghost" to="/study-sessions">Saved sessions →</Link></div>}
+    {sessionMode?<StudySessionBar state={sessionState} onRestore={restoreSession} onReady={setSessionReady} onNote={setSessionNoteId} onSermon={setSessionSermonId} saveRef={sessionSaveRef}/>:null}
     {refError && <p role="alert">{refError}</p>}
     {sessionMode&&!sessionReady?<p role="status">Select a saved session or retry opening it above.</p>:viewMode === 'Read' ? <div className={`bible-grid ${sessionMode?'is-session':searchParams.get('sermon')?'is-sermon':'is-desk'} ${columns.length>1?'':'is-single'}`}>
       {showCommentaryCompare && compareVerses.length > 0 && <CommentaryCompare book={book} chapter={chapter} verses={compareVerses} defaulted={!selectedSorted.length} noteTarget={noteTarget} onGoTo={(...target) => { setShowCommentaryCompare(false); goTo(...target) }} onClose={() => setShowCommentaryCompare(false)} />}
@@ -748,8 +814,14 @@ export default function BibleStudy() {
                 </section>
                 <section>
                   <h3>Highlights</h3>
-                  <div className="bible-view-checks is-list">{HIGHLIGHT_OPTIONS.map(o=><label key={o.key} title={o.help}><input type="checkbox" checked={highlights[o.key]} onChange={()=>toggleHighlight(o.key)}/><span className={`study-hl study-hl-${o.key}`}>{o.label}</span></label>)}</div>
+                  <div className="bible-view-checks is-list">{HIGHLIGHT_OPTIONS.map(o=><div className="bible-view-hl-row" key={o.key}><label title={o.help}><input type="checkbox" checked={highlights[o.key]} onChange={()=>toggleHighlight(o.key)}/><span className={`study-hl study-hl-${o.key}`}>{o.label}</span></label><select aria-label={`${o.label} color`} value={highlights.colors[o.key]} onChange={e=>setAutoColor(o.key,e.target.value)}>{HIGHLIGHT_PALETTE.map(c=><option key={c.key} value={c.key}>{c.name}</option>)}</select></div>)}</div>
                   <p className="bible-muted">Worked out from the wording of each translation, so treat them as a reading aid.</p>
+                  <button type="button" className="btn btn-secondary" onClick={()=>{setViewOpen(false);setHlListOpen(true)}}><Highlighter size={16} aria-hidden="true"/>My highlights</button>
+                </section>
+                <section>
+                  <h3>Layouts</h3>
+                  <p className="bible-muted">Keep this passage with its translations, commentary, sermon and note, and come back to it later.</p>
+                  <div className="bible-view-layout-actions">{!sessionMode&&<button type="button" className="btn btn-secondary" onClick={()=>{setViewOpen(false);saveLayout()}}><LayoutTemplate size={16} aria-hidden="true"/>Save this layout</button>}<button type="button" className="btn btn-secondary" onClick={()=>{setViewOpen(false);setLayoutsOpen(true)}}><FolderOpen size={16} aria-hidden="true"/>Open a layout</button></div>
                 </section>
                 <section className="bible-view-actions">
                   <button type="button" className="btn btn-secondary" aria-pressed={versePanel?.kind==='interlinear'} disabled={!displayedVerses?.length} onClick={()=>{setViewOpen(false);versePanel?.kind==='interlinear'?setVersePanel(null):openVersePanel('interlinear')}}><Languages size={16} aria-hidden="true"/>Interlinear</button>
@@ -777,16 +849,19 @@ export default function BibleStudy() {
             {(chapterCount==null || chapter<chapterCount) ? <button type="button" className="btn btn-secondary" onClick={()=>stepChapter(1)}>{book} {chapter+1}<ChevronRight size={18} aria-hidden="true"/></button> : <span/>}
           </nav>
           <p className="bible-reader-footer">Tap verses in {readingMeta.short} to study, copy or save them. Right-click or press and hold a word for its Greek or Hebrew.</p>
-          {selectedSorted.length>0 && <div className="bible-selection" role="toolbar" aria-label={`Actions for ${selectionRef}`}><strong>{selectionRef}</strong><button className="btn btn-ghost" onClick={handleCreateEntry} aria-label="New note"><NotebookPen size={18} aria-hidden="true"/><span>Note</span></button><button className="btn btn-ghost" aria-label="Word study" onClick={()=>{const v=displayedVerses?.find(v=>selectedVerses.has(v.number));if(v)openWordStudy(v,readingTranslation)}}><Languages size={18} aria-hidden="true"/><span>Word study</span></button><button className="btn btn-ghost" aria-label="Cross references" onClick={()=>openStudy('refs')}><Link2 size={18} aria-hidden="true"/><span>Cross-refs</span></button><button className="btn btn-ghost" aria-label="Copy" onClick={()=>copy('text',`${selectionText}\n${selectionRef} (${readingMeta.short})`)}><Copy size={18} aria-hidden="true"/><span>Copy</span></button><button className="btn btn-ghost" aria-label="Clear selection" onClick={()=>setSelectedVerses(new Set())}><X size={18} aria-hidden="true"/></button></div>}
+          {selectedSorted.length>0 && <div className="bible-selection" role="toolbar" aria-label={`Actions for ${selectionRef}`}>{hlPickerOpen&&<div className="bible-hl-popover"><HighlightPicker labels={labels} current={selectedSorted.every(n=>verseColors[n]&&verseColors[n]===verseColors[selectedSorted[0]])?verseColors[selectedSorted[0]]:null} canRemove={selectedSorted.some(n=>verseColors[n])} onPick={applyVerseHighlight} onRemove={()=>applyVerseHighlight(null)} onSaveLabels={saveLabels} onClose={()=>setHlPickerOpen(false)} onShowAll={()=>{setHlPickerOpen(false);setHlListOpen(true)}}/></div>}<strong>{selectionRef}</strong><button className="btn btn-ghost" onClick={handleCreateEntry} aria-label="New note"><NotebookPen size={18} aria-hidden="true"/><span>Note</span></button><button className="btn btn-ghost" aria-label="Highlight" aria-expanded={hlPickerOpen} onClick={()=>setHlPickerOpen(o=>!o)}><Highlighter size={18} aria-hidden="true"/><span>Highlight</span></button><button className="btn btn-ghost" aria-label="Memorize" disabled={memorizing} onClick={memorizeSelection}><Brain size={18} aria-hidden="true"/><span>Memorize</span></button><button className="btn btn-ghost" aria-label="Word study" onClick={()=>{const v=displayedVerses?.find(v=>selectedVerses.has(v.number));if(v)openWordStudy(v,readingTranslation)}}><Languages size={18} aria-hidden="true"/><span>Word study</span></button><button className="btn btn-ghost" aria-label="Cross references" onClick={()=>openStudy('refs')}><Link2 size={18} aria-hidden="true"/><span>Cross-refs</span></button><button className="btn btn-ghost" aria-label="Copy" onClick={()=>copy('text',`${selectionText}\n${selectionRef} (${readingMeta.short})`)}><Copy size={18} aria-hidden="true"/><span>Copy</span></button><button className="btn btn-ghost" aria-label="Clear selection" onClick={()=>setSelectedVerses(new Set())}><X size={18} aria-hidden="true"/></button></div>}
           {isPhone && selectedSorted.length===0 && <button type="button" ref={studyToggleRef} className="btn btn-primary bible-study-toggle bible-study-fab" aria-expanded={studySheetOpen} aria-controls="bible-study-panel" onClick={()=>openStudy()}><BookOpen size={18} aria-hidden="true"/>Study</button>}
           {copied && <p role="status">Copied!</p>}
+          <p className="bible-hl-status" role="status">{hlStatus}</p>
+          {layoutsOpen && <LayoutList userId={user.id} onClose={closeLayouts} onOpen={openLayout}/>}
+          {hlListOpen && <HighlightList labels={labels} bookOrder={CANONICAL_BOOKS} onClose={()=>setHlListOpen(false)} onOpen={r=>{goTo(r.book,r.chapter);setScrollVerse({book:r.book,chapter:r.chapter,verse:r.start})}}/>}
           <small className="bible-attribution">BSB is public domain. ESV® via Crossway; NIV/NLT/CSB/NKJV/MSG/AMP/CEV/NASB 2020 via API.Bible; other translations via Free Use Bible API.</small>
         </div>
       </section>
       {studySheetOpen && <div className="bible-sheet-backdrop is-study" aria-hidden="true" onClick={()=>setStudyOpen(false)}/>}
       <aside id="bible-study-panel" className={`bible-tools-column bible-study-panel ${studySheetOpen?'is-open':''}`} aria-label="Study panel" role={isWide?undefined:'dialog'} aria-modal={studySheetOpen||undefined} onKeyDown={e=>{if(e.key==='Escape'&&studySheetOpen){e.stopPropagation();setStudyOpen(false)}}}>
         <div className="study-sheet-head"><strong>Study <span>{selectionRef || passageRef}</span></strong><button type="button" ref={studyCloseRef} className="btn btn-icon btn-ghost" onClick={()=>setStudyOpen(false)} aria-label="Close study panel"><X size={20}/></button></div>
-        <div className="study-panel-tabs" role="tablist" aria-label="Study panel">{[['refs','Cross-refs'],['commentary','Commentary'],['sermons','Sermons'],...(!sessionMode&&!searchParams.get('sermon')?[['notes','Notes']]:[]),['tools','Tools']].map(([id,label])=><button type="button" key={id} role="tab" aria-selected={panelTab===id} className={panelTab===id?'is-active':''} onClick={()=>selectTab(id)}>{label}</button>)}</div>
+        <div className="study-panel-tabs" role="tablist" aria-label="Study panel">{[['refs','Cross-refs'],...(!sessionMode&&!searchParams.get('sermon')?[['notes','Notes']]:[]),['commentary','Commentary'],['sermons','Sermons'],['library','Library'],['tools','Tools']].map(([id,label])=><button type="button" key={id} role="tab" aria-selected={panelTab===id} className={panelTab===id?'is-active':''} onClick={()=>selectTab(id)}>{label}</button>)}</div>
         <div className="study-panel-body">
         {sessionMode&&sessionSermonId&&<SermonBiblePanel sermonId={sessionSermonId} onClose={()=>setSessionSermonId('')} onPassage={goTo}/>}
         {panelTab==='refs'&&<>{showCrossRefs && (
@@ -880,7 +955,8 @@ export default function BibleStudy() {
 
           <button className="btn btn-ghost" aria-haspopup="dialog" disabled={!compareVerses.length} onClick={()=>setShowCommentaryCompare(true)}>Compare commentaries</button></>}
         {panelTab==='sermons'&&<PassageSermons reference={selectionRef || passageRef} selectedVerses={selectedSorted} split/>}
-        {panelTab==='notes'&&<><StudyPersonalSidebar book={book} chapter={chapter} passageRef={passageRef} /><PassageConnections connections={connections} passageRef={passageRef} onOpen={openVerseNote}/></>}
+        {panelTab==='notes'&&<><StudyPersonalSidebar book={book} chapter={chapter} passageRef={passageRef} /><PassageConnections only="notes" connections={connections} passageRef={passageRef} onOpen={openVerseNote}/></>}
+        {panelTab==='library'&&<PassageConnections only="library" connections={connections} passageRef={passageRef} onOpen={openVerseNote}/>}
         {panelTab==='tools'&&<><StudySection title="Study Tools for This Passage" className="bible-card bible-card-tools"><div className="bible-tool-grid">
           <button aria-pressed={panelTab==='refs'} onClick={()=>selectTab('refs')}><Link2/>Cross-References</button>
           <button onClick={()=>{const v=displayedVerses?.find(v=>selectedVerses.has(v.number))||displayedVerses?.[0];if(v)openWordStudy(v,readingTranslation)}} disabled={!displayedVerses?.length}><Languages/>Word Study <small>Strong’s details</small></button>

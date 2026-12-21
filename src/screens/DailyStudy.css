@@ -19,3 +19,5 @@
 .passage-note-dialog{width:min(900px,95vw);max-height:90dvh;overflow:auto;background:var(--bsd-surface);color:var(--bsd-charcoal);border:1px solid var(--bsd-border);border-radius:12px;padding:20px}.passage-note-dialog::backdrop{background:#0007}.passage-note-dialog>header{display:flex;justify-content:space-between;align-items:center}
 @media(max-width:760px){.study-columns{grid-template-columns:1fr}.study-row{align-items:flex-start;flex-wrap:wrap}.study-row .btn{min-height:40px}}
 .passage-broader{margin-top:8px}.passage-broader summary{cursor:pointer;color:var(--bsd-forest,var(--bsd-forest))}.passage-broader ul{margin-top:4px}
+.packet-dialog { width: min(1100px, 96vw); }
+.packet-dialog > header { margin-bottom: .5rem; }

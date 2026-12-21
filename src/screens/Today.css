@@ -62,3 +62,7 @@
 }
 .today-week { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .today-tile-ochre { background: var(--bsd-ochre-soft); color: #8A5A00; }
+.today-review { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; }
+.today-review > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.today-review strong { font: 600 16px/22px Literata, serif; }
+.today-review:hover, .today-review:focus-visible { border-color: var(--bsd-forest); }

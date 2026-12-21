@@ -1,0 +1,61 @@
+/* Lamplight: the evening theme. Tokens live in index.css under
+   :root[data-scheme="dark"]; this sheet fixes the older rules that hard-code
+   light colors. Loaded last, and every rule is scoped to the dark scheme. */
+
+/* Tailwind's default border color, without outranking any real rule */
+:where(:root[data-scheme="dark"]) *, :where(:root[data-scheme="dark"]) ::before, :where(:root[data-scheme="dark"]) ::after { border-color: var(--bsd-border); }
+
+/* Text on the accent fill: dark ink on the light lapis */
+:root[data-scheme="dark"] :is(.brand-mark, .bottom-check-disc, .desk-profile > span:first-child, .notes-new-split .notes-menu > button,
+  .topics-view button[aria-pressed=true], .word-token-list button[aria-pressed=true], .sermon-toolbar > button[aria-pressed=true],
+  .sermon-groups button[aria-pressed=true], .today-check, .wishlist-intro) { color: var(--bsd-on-accent); }
+:root[data-scheme="dark"] .notes-new-split .notes-menu > button { border-left-color: rgba(16, 32, 47, .3); }
+:root[data-scheme="dark"] .heritage-sidebar .nav-item[aria-current='page'] { background: var(--bsd-selected); color: var(--bsd-forest); }
+:root[data-scheme="dark"] .bottom-check-disc { box-shadow: 0 6px 16px rgba(0, 0, 0, .5); }
+
+/* Pale chips, rows and panels */
+:root[data-scheme="dark"] :is(.notes-row-tags span, .notes-tags > span, .sermon-chips span, .sermon-chips a, .search-result-meta > span,
+  .library-reading-status, .topic-tags span, .desk-item-icon, .sermon-thumb, .bible-translation h3) { background: var(--bsd-surface-2); color: var(--bsd-charcoal); }
+:root[data-scheme="dark"] :is(.search-result-meta > span:first-child, .topic-tags span:first-child) { background: var(--bsd-selected); color: var(--bsd-forest); }
+:root[data-scheme="dark"] .status-read { background: #1E3326; color: #9FD3AE; }
+:root[data-scheme="dark"] .status-in-progress { background: #1D2F3A; color: #9CC6DF; }
+:root[data-scheme="dark"] :is(.sermon-tabs button[aria-pressed=true]) { background: var(--bsd-selected); }
+:root[data-scheme="dark"] :is(.sermon-list-heading, .doctrine-analysis th, .search-result:hover, .sermon-dropzone, .library-shelf-chip) { background: var(--bsd-surface-2); color: var(--bsd-charcoal); }
+:root[data-scheme="dark"] :is(.sermon-autofill p[role=status], .sermon-outline-idea) { background: #1E2A22; color: var(--bsd-charcoal); }
+:root[data-scheme="dark"] :is(.notes-save-warning, .sermons-page [role=alert], .topic-error) { background: var(--bsd-ochre-soft); color: var(--bsd-charcoal); }
+:root[data-scheme="dark"] :is(.auth-error, .settings-error) { background: #3A2220; color: #F2C2B8; }
+:root[data-scheme="dark"] .bible-translation { border-color: var(--bsd-border); }
+:root[data-scheme="dark"] .topic-card:hover { border-color: var(--bsd-control-border); }
+:root[data-scheme="dark"] .topic-skeleton { background: linear-gradient(90deg, #211F1B, #2A2722, #211F1B); }
+:root[data-scheme="dark"] :is(.desk-progress progress, .desk-progress progress::-webkit-progress-bar) { background: var(--bsd-border); }
+
+/* Doctrine Check verdict panels */
+:root[data-scheme="dark"] :is(.doctrine-overall, .scan-result-verdict)[data-verdict="verdict-caution"] { background: #362B17; }
+:root[data-scheme="dark"] :is(.doctrine-overall, .scan-result-verdict)[data-verdict="verdict-concern"] { background: #3A2220; }
+:root[data-scheme="dark"] :is(.doctrine-overall, .scan-result-verdict)[data-verdict="verdict-distinctive"] { background: #1D2A3A; }
+:root[data-scheme="dark"] :is(.doctrine-overall, .scan-result-verdict)[data-verdict="verdict-unassessed"] { background: var(--bsd-surface-2); }
+
+/* Search matches and word study marks */
+:root[data-scheme="dark"] :is(.search-result mark, .search-snippet mark, .word-study mark, .study-language-workspace mark) { background: #5A4A1C; color: #F7E7B4; }
+
+/* Verse highlights: each color's ink mixed into the dark page, text stays light */
+:root[data-scheme="dark"] {
+  --lamp-green: color-mix(in srgb, #2f8a52 42%, #211F1B); --lamp-orange: color-mix(in srgb, #c4691b 42%, #211F1B);
+  --lamp-blue: color-mix(in srgb, #2f72b3 45%, #211F1B); --lamp-pink: color-mix(in srgb, #c2416d 42%, #211F1B);
+  --lamp-purple: color-mix(in srgb, #7457bd 48%, #211F1B); --lamp-yellow: color-mix(in srgb, #a67c00 45%, #211F1B);
+}
+:root[data-scheme="dark"] .verse-hl-green, :root[data-scheme="dark"] .bible-verse-text .is-selected.verse-hl-green { background: var(--lamp-green); box-shadow: 0 0 0 2px var(--lamp-green); }
+:root[data-scheme="dark"] .verse-hl-orange, :root[data-scheme="dark"] .bible-verse-text .is-selected.verse-hl-orange { background: var(--lamp-orange); box-shadow: 0 0 0 2px var(--lamp-orange); }
+:root[data-scheme="dark"] .verse-hl-blue, :root[data-scheme="dark"] .bible-verse-text .is-selected.verse-hl-blue { background: var(--lamp-blue); box-shadow: 0 0 0 2px var(--lamp-blue); }
+:root[data-scheme="dark"] .verse-hl-pink, :root[data-scheme="dark"] .bible-verse-text .is-selected.verse-hl-pink { background: var(--lamp-pink); box-shadow: 0 0 0 2px var(--lamp-pink); }
+:root[data-scheme="dark"] .verse-hl-purple, :root[data-scheme="dark"] .bible-verse-text .is-selected.verse-hl-purple { background: var(--lamp-purple); box-shadow: 0 0 0 2px var(--lamp-purple); }
+:root[data-scheme="dark"] .verse-hl-yellow, :root[data-scheme="dark"] .bible-verse-text .is-selected.verse-hl-yellow { background: var(--lamp-yellow); box-shadow: 0 0 0 2px var(--lamp-yellow); }
+/* Automatic study highlights follow the color the reader chose */
+:root[data-scheme="dark"] .study-hl-deity { background: color-mix(in srgb, var(--hl-deity-ink, #7457bd) 40%, #211F1B); }
+:root[data-scheme="dark"] .study-hl-spirit { background: color-mix(in srgb, var(--hl-spirit-ink, #c4691b) 40%, #211F1B); }
+:root[data-scheme="dark"] .study-hl-repeat { background: color-mix(in srgb, var(--hl-repeat-ink, #a67c00) 40%, #211F1B); }
+/* Notes keep the pastel colors saved in them, so give those marks dark text */
+:root[data-scheme="dark"] mark[data-color], :root[data-scheme="dark"] .notes-editor mark { color: #1C1A17 !important; } /* Tiptap writes color:inherit inline */
+
+/* Dialog backdrops: darker so the panel stands off the page */
+:root[data-scheme="dark"] :is(.command-palette, .hl-list-dialog, .nav-sheet, .note-scan, .study-dialog, .topic-dialog, dialog)::backdrop { background: rgba(0, 0, 0, .6); }

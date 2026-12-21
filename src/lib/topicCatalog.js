@@ -60,3 +60,19 @@ export function resolveSermonTopics(suggestions=[],catalog=[],tags=[]){
   return [{key,name,reason:typeof t.reason==='string'?t.reason:'',linked:tags.some(n=>[name,...match?.aliases||[]].some(a=>normalizeTopic(a)===normalizeTopic(n)))}];
  });
 }
+
+// A tag opens its topic: /topics?tag= resolves to the topic by name or alias.
+export const topicTagPath=tag=>`/topics?tag=${encodeURIComponent(tag)}`
+export function topicForTag(catalog=[],tag){
+  const wanted=normalizeTopic(tag);if(!wanted)return null
+  return catalog.find(t=>[t.name,...t.aliases||[]].some(n=>normalizeTopic(n)===wanted))||null
+}
+
+// Topics whose name or alias contains every word typed, names that start with
+// the query first. Used by Ctrl K.
+export function topicMatches(topics=[],query='',limit=5){
+  const q=normalizeTopic(query);if(q.length<2)return []
+  const words=q.split(' ')
+  const scored=topics.flatMap(t=>{const names=[t.name,...t.aliases||[]].map(normalizeTopic);if(!names.some(n=>words.every(w=>n.includes(w))))return [];return [{t,rank:names.some(n=>n.startsWith(q))?0:1}]})
+  return scored.sort((a,b)=>a.rank-b.rank||a.t.name.localeCompare(b.t.name)).slice(0,limit).map(s=>s.t)
+}

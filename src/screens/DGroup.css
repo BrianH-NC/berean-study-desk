@@ -56,3 +56,14 @@
 .dge-item > :first-child { flex: 1; min-width: 0; }
 .dge-remove { flex: none; }
 
+
+/* D-Group panel beside a sermon */
+.dg-panel { padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.dg-panel h2 { display: flex; align-items: center; gap: 8px; margin: 0; font: 600 18px/1.3 Literata, serif; }
+.dg-panel p { margin: 0; font-size: 13px; }
+.dg-panel-docs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dg-panel-docs li { display: flex; align-items: center; gap: 8px; padding: 6px 0; border-top: 1px solid var(--bsd-border); }
+.dg-panel-docs li > a:first-child { flex: 1; min-width: 0; display: flex; flex-direction: column; color: inherit; text-decoration: none; }
+.dg-panel-docs li > a:first-child:hover strong { color: var(--bsd-forest); text-decoration: underline; }
+.dg-panel-docs strong { font: 600 14px/1.3 Inter, system-ui, sans-serif; }
+.dg-panel-docs small { color: var(--bsd-muted); font: 12px/1.4 Inter, system-ui, sans-serif; }

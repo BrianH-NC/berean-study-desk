@@ -4,6 +4,71 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.32.0',
+    date: '2026-12-21',
+    title: 'Lamplight, the evening theme',
+    changes: [
+      { kind: 'new', text: 'Lamplight is a warm dark theme for evening study. It follows your device: when your phone or computer switches to dark, so does the Study Desk.' },
+      { kind: 'new', text: 'Settings › Appearance lets you choose Automatic, Light or Lamplight on each device.' },
+      { kind: 'improved', text: 'Verse highlights keep their colors in Lamplight as soft, darker tints, so the text stays easy to read.' },
+    ],
+  },
+  {
+    version: '1.31.0',
+    date: '2026-12-21',
+    title: 'D-Group beside the sermon',
+    changes: [
+      { kind: 'new', text: 'A sermon’s page shows its D-Group session alongside: the meeting date, each guide’s status, and links to open or print it. Without a session yet, Build this week’s session drafts one for Friday.' },
+      { kind: 'improved', text: 'The sermon list keeps to search and series until you have 20 sermons; then Filters appears.' },
+    ],
+  },
+  {
+    version: '1.30.0',
+    date: '2026-12-20',
+    title: 'A quieter note editor',
+    changes: [
+      { kind: 'improved', text: 'Select text in a note to format it: bold, italic, underline, link, quote, list and highlight colors appear beside your selection.' },
+      { kind: 'new', text: 'Type / in a note to insert Bible verses, scanned text, an image, a heading, a list or a quote. Keep typing to narrow the list, and press Enter to choose. + Insert in the bar above the note opens the same list.' },
+      { kind: 'improved', text: 'On a phone, a formatting bar sits just above the keyboard while you write.' },
+      { kind: 'new', text: 'The Bible’s study panel has a Library tab: books in your library on the Bible book you’re reading, quotation notes that cite the passage, and Doctrine Checks that cite it. The Notes tab now keeps to your notes, prayers, topics and saved layouts.' },
+    ],
+  },
+  {
+    version: '1.29.0',
+    date: '2026-12-20',
+    title: 'Fewer pages, same tools',
+    changes: [
+      { kind: 'improved', text: 'Quotations are now a kind of note. Choose New › Quotation in Notes, or New quotation on a book’s Quotations tab, to save a passage with its book, page and your reflection. Filter Notes by Quotations to see them all.' },
+      { kind: 'improved', text: 'Study sessions are now saved layouts in the Bible. Choose Save this layout in the View menu to keep the passage, translations, commentary, sermon and note together, and Open a layout to come back to it. Your saved sessions are there as layouts.' },
+      { kind: 'improved', text: 'Review & memorize shows on Today when cards are due. Add verses with Memorize in the Bible’s selection bar, or a quotation with Add to review in its note menu.' },
+      { kind: 'improved', text: 'Build a study packet from any note’s menu in Notes: choose Export as packet, then add more notes, sermons and passages.' },
+      { kind: 'improved', text: 'Strong’s lookup and Textual variants now have their own Word study page in More.' },
+      { kind: 'improved', text: 'Tags on notes, books, sermons and podcasts open their topic page. Topics left the More menu; press Ctrl K and type a topic’s name to jump to it.' },
+      { kind: 'improved', text: 'Study reminders are gone; Today now shows your reading plan and any review cards due.' },
+    ],
+  },
+  {
+    version: '1.28.0',
+    date: '2026-12-20',
+    title: 'Highlight verses in six colors',
+    changes: [
+      { kind: 'new', text: 'Select verses in the Bible and choose Highlight to color them. Each of the six colors has a label: Promise, Command, God’s character, Sin, Prayer and Key verse. A highlight shows in every translation, and picking a new color or Remove highlight changes it.' },
+      { kind: 'new', text: 'Rename any label from the Highlight menu. My highlights, in the View menu, lists every highlighted verse in Bible order and filters by label; choose one to open it.' },
+      { kind: 'improved', text: 'Highlights in your PDF and EPUB books use the same six colors and labels. Highlights you made before keep their colors.' },
+      { kind: 'improved', text: 'Choose the color for Names of God, Holy Spirit and Repeated words in the View menu.' },
+    ],
+  },
+  {
+    version: '1.27.0',
+    date: '2026-12-20',
+    title: 'Scan a book, see its verdict',
+    changes: [
+      { kind: 'new', text: 'Scanning a barcode on Doctrine Check now shows a short result card right away: the book, whether it’s already in your library, and its verdict if it has been checked before, with the summary and main concern. No new check is run for a book that already has one.' },
+      { kind: 'new', text: 'If one of your author rules covers the book, the card shows that verdict. For a book that hasn’t been checked, one tap runs the check and the verdict appears in the same card, with Full report and Scan another underneath.' },
+      { kind: 'improved', text: 'If a barcode doesn’t match a book, the card says so and offers Scan again or Type the title.' },
+    ],
+  },
+  {
     version: '1.26.0',
     date: '2026-12-03',
     title: 'An easier Bible reader, especially on phones',

@@ -7,6 +7,8 @@ import { SERMON_SOURCES, sermonTitle, filterSermons } from '../lib/sermonModel'
 import './Sermons.css'
 
 const when = s => s.sermon_date || s.created_at?.slice(0, 10) || ''
+// Filters only help once there are enough sermons to need them.
+export const FILTERS_FROM = 20
 const shortDate = day => day ? new Date(`${day.slice(0, 10)}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : ''
 
 // Sermons grouped by series, newest series first; filters stay one click away.
@@ -34,7 +36,7 @@ export default function SermonIndex() {
     <header className="sermons-head"><h1>Sermons</h1><div className="sermon-actions"><Link className="btn btn-ghost" to="/podcasts"><Headphones size={16} aria-hidden="true" />Podcasts</Link><Link className="btn btn-ghost" to="/dgroup"><Users size={16} aria-hidden="true" />D-Group</Link><Link className="btn btn-secondary" to="/sermons/new?source=sermonaudio">Add from SermonAudio</Link><Link className="btn btn-primary" to="/sermons/new">New sermon</Link></div></header>
     <div className="sermons-tools">
       <label className="sermons-search"><Search size={16} aria-hidden="true" /><span className="sr-only">Search sermons</span><input type="search" placeholder="Search title, speaker, series, topic or passage" value={filter.query || ''} onChange={e => set('query', e.target.value)} /></label>
-      <details className="sermons-filters"><summary className="btn btn-secondary"><SlidersHorizontal size={16} aria-hidden="true" />Filters{activeFilters ? ` (${activeFilters})` : ''}</summary>
+      {(rows.length >= FILTERS_FROM || activeFilters > 0) && <details className="sermons-filters"><summary className="btn btn-secondary"><SlidersHorizontal size={16} aria-hidden="true" />Filters{activeFilters ? ` (${activeFilters})` : ''}</summary>
         <div className="sermons-filter-grid">
           {[['series', 'Series', distinct('series').map(s => [s, s])], ['speaker', 'Speaker', distinct('speaker').map(s => [s, s])], ['tag', 'Topic', [...new Set(rows.flatMap(s => s.tags))].sort().map(s => [s, s])], ['church', 'Church', distinct('church').map(s => [s, s])], ['source', 'Source', Object.entries(SERMON_SOURCES)]].map(([key, label, options]) => <label key={key}>{label}<select className="input" value={filter[key] || ''} onChange={e => set(key, e.target.value)}><option value="">All</option>{options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}</select></label>)}
           <label>Preached from<input type="date" className="input" value={filter.from || ''} onChange={e => set('from', e.target.value)} /></label>
@@ -43,7 +45,7 @@ export default function SermonIndex() {
           <label className="sermons-fav"><input type="checkbox" checked={!!filter.favorite} onChange={e => set('favorite', e.target.checked)} />Favorites only</label>
           <button type="button" className="btn btn-ghost" onClick={() => setFilter(f => ({ query: f.query || '' }))}>Clear filters</button>
         </div>
-      </details>
+      </details>}
     </div>
     {error && <p role="alert">{error} <button className="btn btn-ghost" onClick={() => setRetry(n => n + 1)}>Retry</button></p>}
     {loading ? <p role="status">Loading sermons…</p> : rows.length === 0 ? <section className="sermons-empty"><Mic size={28} aria-hidden="true" /><h2>No sermons yet</h2><p>Add Sunday’s sermon from SermonAudio or paste a transcript.</p></section>

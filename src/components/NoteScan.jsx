@@ -3,7 +3,7 @@ import { plainDocument } from '../lib/noteModel'
 import { uploadEntryPhoto } from '../lib/entryPhotos'
 import './NoteScan.css'
 
-export default function NoteScan({ editor, userId, books = [], note, onChange }) {
+export default function NoteScan({ editor, userId, books = [], note, onChange, controlRef }) {
   const dialog = useRef(null), worker = useRef(null), generation = useRef(0), mounted = useRef(true)
   const [inserting,setInserting]=useState(false)
   const [file,setFile]=useState(null),[preview,setPreview]=useState(''),[text,setText]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[keep,setKeep]=useState(false),[book,setBook]=useState(note.shelf_book_id||''),[page,setPage]=useState(note.page||'')
@@ -39,7 +39,10 @@ export default function NoteScan({ editor, userId, books = [], note, onChange })
     finally{if(mounted.current){setBusy(false);setInserting(false)}}
   }
   function choose(event){const selected=event.target.files?.[0];event.target.value='';if(!selected)return;if(!['image/jpeg','image/png','image/webp'].includes(selected.type)||selected.size>15*1024*1024){setError('Choose a JPG, PNG, or WebP photograph under 15 MB.');return}setFile(selected);setText('');setError('');setStatus('Ready to scan.')}
-  return <><button type="button" onClick={()=>{setBook(note.shelf_book_id||'');setPage(note.page||'');dialog.current.showModal()}}>Scan text</button><dialog ref={dialog} className="note-scan" aria-labelledby="note-scan-title" onCancel={event=>{event.preventDefault();if(!inserting)cancel()}}>
+  // Opened from the editor's insert menu.
+  function open(){setBook(note.shelf_book_id||'');setPage(note.page||'');dialog.current.showModal()}
+  useEffect(()=>{if(!controlRef)return;controlRef.current={open};return()=>{controlRef.current=null}})
+  return <><dialog ref={dialog} className="note-scan" aria-labelledby="note-scan-title" onCancel={event=>{event.preventDefault();if(!inserting)cancel()}}>
     <h2 id="note-scan-title">Scan a book page</h2><p>English text recognition runs on your device. Review the result, then add it to the end of this note. The first scan downloads the recognition files.</p>
     <div className="note-scan-inputs"><label>Upload a page<input disabled={busy} type="file" accept="image/jpeg,image/png,image/webp" onChange={choose}/></label><label>Take a photo<input disabled={busy} type="file" accept="image/*" capture="environment" onChange={choose}/></label></div>
     {preview&&<img className="note-scan-preview" src={preview} alt="Page to scan"/>}

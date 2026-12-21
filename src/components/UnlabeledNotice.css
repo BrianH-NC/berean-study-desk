@@ -1,0 +1,3 @@
+.unlabeled-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 0 0 12px; padding: 8px 12px; border: 1px dashed var(--bsd-gold, #b8913a); border-radius: 8px; background: var(--bsd-surface-2, #faf6ec); font-size: 0.92rem; }
+.unlabeled-notice svg { flex: none; color: var(--bsd-gold, #b8913a); }
+.unlabeled-notice a { font-weight: 600; }

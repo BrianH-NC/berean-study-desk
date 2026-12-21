@@ -1,3 +1,4 @@
+import AddedBookLabel from '../components/AddedBookLabel'
 import {preferencesFor} from '../lib/preferences'
 import { loadCheckLibrary } from '../lib/checkLibrary'
 import { findCheckBook } from '../lib/checkLibraryMatch'
@@ -20,6 +21,7 @@ export default function DoctrineCheckReport() {
   const [libraryReady, setLibraryReady] = useState(false)
   const [libraryError, setLibraryError] = useState('')
   const [addingBook, setAddingBook] = useState(false)
+  const [labelBook, setLabelBook] = useState(null) // just added; offer a shelf label
   const [linkedBook, setLinkedBook] = useState(null) // the shelf book this check's ISBN matches, if any
   const [bookNotes, setBookNotes] = useState(null) // notes taken while reading that book
   const [confessionSlug, setConfessionSlug] = useState(preferencesFor(user).confession)
@@ -63,6 +65,7 @@ export default function DoctrineCheckReport() {
       if (error) throw error
       setLinkedBook(data)
       setBookNotes([])
+      setLabelBook(data)
     } catch (err) { setLibraryError(err.message) }
     finally { setAddingBook(false) }
   }
@@ -195,6 +198,7 @@ export default function DoctrineCheckReport() {
       <CreationAssessment value={check.creation_view}/>
       <Link to="/notebook/new" state={{note_type:'doctrine_check',doctrine_check_id:check.id,title:`Notes on ${check.title||check.name}`,shelf_book_id:linkedBook?.id}}>Add a linked note →</Link>
       <Link to={`/notebook?doctrine=${check.id}`} className="btn btn-ghost">Related notes →</Link>
+      {labelBook && <div className="mb-3"><AddedBookLabel key={labelBook.id} book={labelBook} userId={user.id} onDone={() => setLabelBook(null)} /></div>}
       {linkedBook && <Link className="btn btn-secondary mb-3" to={`/shelf/${linkedBook.id}?tab=doctrine`}>In your library · View book →</Link>}
       {check.kind === 'book' && !linkedBook && <button className="btn btn-secondary mb-3" disabled={!libraryReady || addingBook} onClick={addToLibrary}>{addingBook ? 'Adding…' : libraryReady ? 'Add to my library' : 'Checking your library…'}</button>}
       {libraryError && <p role="alert">Could not update library information: {libraryError} <button className="btn btn-ghost" onClick={load}>Retry</button></p>}

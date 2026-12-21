@@ -5,6 +5,7 @@ import { useAuth } from '../App'
 import { ownedRows } from '../lib/dailyStudyData'
 import { addToLibrary, addToWishlist, loadListItems, loadLists, removeFromWishlist } from '../lib/readingListsData'
 import { buildLibraryIndex, citation, filterItems, groupItems, statusMap, summarize } from '../lib/readingLists'
+import AddedBookLabel from '../components/AddedBookLabel'
 import './ReadingLists.css'
 
 const PAGE = 150
@@ -61,6 +62,7 @@ export default function ReadingLists() {
   const [error, setError] = useState('')
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState(null)
+  const [addedBook, setAddedBook] = useState(null) // just added; offer a shelf label
   const [visible, setVisible] = useState(PAGE)
   const [retry, setRetry] = useState(0)
 
@@ -113,6 +115,7 @@ export default function ReadingLists() {
     return run(item, async () => {
       const row = await addToLibrary(user.id, item)
       setBooks((b) => [...b, row])
+      setAddedBook(row)
       if (state.status === 'wishlist') {
         await removeFromWishlist(user.id, state.wish.id)
         setWishlist((w) => w.filter((x) => x.id !== state.wish.id))
@@ -173,6 +176,7 @@ export default function ReadingLists() {
           </div>
           {filters.book && <p className="rl-chip-row"><span className="tag tag-accent">About {filters.book}</span> <button type="button" className="btn btn-ghost" onClick={() => update({ book: '' })}>Show everything</button></p>}
           {actionError && <p role="alert" className="rl-error">{actionError}</p>}
+          {addedBook && <AddedBookLabel key={addedBook.id} book={addedBook} userId={user.id} onDone={() => setAddedBook(null)} />}
 
           {!active ? (
             <section aria-label="Sections">

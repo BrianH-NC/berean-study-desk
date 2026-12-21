@@ -4,6 +4,17 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.34.0',
+    date: '2026-12-22',
+    title: 'Every new book gets a shelf label',
+    changes: [
+      { kind: 'new', text: 'When you add a print book, its suggested shelf label appears straight away with the reason for it and the surname it files under. Tap Use this label, change it, or skip for now. This works for a single book, a wishlist book you now own, and books added from a reading list or a Doctrine Check.' },
+      { kind: 'new', text: 'After adding books from a shelf photo or a CSV import, Label Review opens on just those books with their suggestions ready.' },
+      { kind: 'new', text: 'Library and Today show how many print books still need a shelf label, with a link to label them. Ebooks you uploaded as a PDF or EPUB are left out, and no longer show a No label tag.' },
+      { kind: 'improved', text: 'A shelf label can only use a category and subcategory from the shelf plan, however it is saved.' },
+    ],
+  },
+  {
     version: '1.33.1',
     date: '2026-12-21',
     title: 'Reading plans on Today and on the book',

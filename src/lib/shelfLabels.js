@@ -92,6 +92,11 @@ export function keysFromCodes(categoryCode, subCode) {
 export function normalizeFilingName(value) { return String(value ?? '').replace(/\s+/g, ' ').trim().toUpperCase() }
 
 export function hasShelfLabel(book) { return Boolean(book?.shelf_category && book?.shelf_subcategory && book?.shelf_author) }
+// An uploaded PDF/EPUB lives in the app, not on a shelf. Needs book_files
+// loaded with the book, e.g. select('*, book_files(id)').
+export function isDigitalCopy(book) { return Array.isArray(book?.book_files) && book.book_files.length > 0 }
+// A print book that should have a shelf label and has none.
+export function needsShelfLabel(book) { return !hasShelfLabel(book) && !isDigitalCopy(book) }
 
 // The three printed lines for a book, or null when it has no valid label.
 export function shelfLabelLines(book) {

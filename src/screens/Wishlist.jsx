@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { Search as SearchIcon, ExternalLink } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
+import AddedBookLabel from '../components/AddedBookLabel'
 import './Wishlist.css'
 
 const PRIORITY_FILTERS = ['All', 'high', 'medium', 'low']
@@ -18,6 +19,7 @@ function amazonSearchUrl(item) {
 export default function Wishlist() {
   const user = useAuth()
   const [items, setItems] = useState(null) // null = loading
+  const [addedBook, setAddedBook] = useState(null) // just moved to Library; offer a shelf label
   const [query, setQuery] = useState('')
   const [priorityFilter, setPriorityFilter] = useState('All')
   const [movingId, setMovingId] = useState(null)
@@ -63,7 +65,7 @@ export default function Wishlist() {
   async function handleOwnIt(item) {
     setMovingId(item.id)
     try {
-      const { error } = await supabase.from('books').insert({
+      const { data: added, error } = await supabase.from('books').insert({
         user_id: user.id,
         isbn: item.isbn,
         title: item.title,
@@ -76,8 +78,9 @@ export default function Wishlist() {
         notes: item.notes,
         tags: [],
         reading_status: 'unread',
-      })
+      }).select('id,title,author').single()
       if (error) throw error
+      setAddedBook(added)
       const removed = await supabase.from('wishlist').delete().eq('id', item.id).eq('user_id', user.id)
       if (removed.error) { alert('The book was added to your Library, but could not be removed from your wishlist. Use Remove to finish.'); return }
       setItems((prev) => prev.filter((i) => i.id !== item.id))
@@ -116,6 +119,7 @@ export default function Wishlist() {
         </Link>
       </div>
 
+      {addedBook && <div className="mb-4"><AddedBookLabel key={addedBook.id} book={addedBook} userId={user.id} onDone={() => setAddedBook(null)} /></div>}
       <div className="wishlist-intro">Save a book, choose what’s next, and move it into your Library when you own it.<small>Amazon links search by ISBN, or title and author. Purchases happen on Amazon.</small></div>
       {!!items?.length && <div className="flex items-center gap-3 flex-wrap mb-4">
         <div className="relative wishlist-search">

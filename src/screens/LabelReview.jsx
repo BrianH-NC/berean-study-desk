@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { ArrowLeft, FileUp, Sparkles } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
-import { SEED_STATUSES, SHELF_TAXONOMY, hasShelfLabel, parseShelfSeed, planShelfSeed, shelfLabelLines, shelfLabelText, shelfLabelValues, suggestFilingName } from '../lib/shelfLabels'
+import { suggestShelfLabels } from '../lib/shelfSuggest'
+import { SEED_STATUSES, hasShelfLabel, needsShelfLabel, isDigitalCopy, parseShelfSeed, planShelfSeed, shelfLabelLines, shelfLabelText, shelfLabelValues, suggestFilingName } from '../lib/shelfLabels'
 import { ShelfLabelFields } from '../components/ShelfLabelCard'
 import './LabelPrint.css'
 
@@ -28,6 +29,11 @@ async function runAll(jobs, size = 8) {
 
 export default function LabelReview() {
   const user = useAuth()
+  const location = useLocation()
+  const navigate = useNavigate()
+  // Books just added elsewhere (bulk add, CSV import) arrive as router state.
+  const newIds = useMemo(() => { const ids = location.state?.newBookIds; return Array.isArray(ids) && ids.length ? new Set(ids) : null }, [location.state])
+  const autoSuggested = useRef(false)
   const [books, setBooks] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [seed, setSeed] = useState(null)
@@ -39,7 +45,7 @@ export default function LabelReview() {
   const [suggestError, setSuggestError] = useState('')
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('books').select('id,title,author,isbn,subjects,shelf_category,shelf_subcategory,shelf_author').eq('user_id', user.id).eq('format', 'print').order('title')
+    const { data, error } = await supabase.from('books').select('id,title,author,isbn,subjects,shelf_category,shelf_subcategory,shelf_author,book_files(id)').eq('user_id', user.id).eq('format', 'print').order('title')
     if (error) setLoadError('Your books could not be loaded. Reload to try again.'); else { setLoadError(''); setBooks(data || []) }
   }, [user.id])
   useEffect(() => { void load() }, [load])
@@ -74,23 +80,24 @@ export default function LabelReview() {
     setPicked({}); await load(); setBusy('')
   }
 
-  const unlabeled = useMemo(() => (books || []).filter(b => !hasShelfLabel(b)), [books])
+  const allUnlabeled = useMemo(() => (books || []).filter(needsShelfLabel), [books])
+  const shelfBooks = useMemo(() => (books || []).filter(b => !isDigitalCopy(b)), [books])
+  const unlabeled = useMemo(() => (newIds ? allUnlabeled.filter(b => newIds.has(b.id)) : allUnlabeled), [allUnlabeled, newIds])
 
   async function suggest() {
     setBusy('suggest'); setSuggestError('')
     try {
-      const ids = unlabeled.map(b => b.id)
-      const taxonomy = SHELF_TAXONOMY.map(c => ({ key: c.key, code: c.code, name: c.name, subs: c.subs.map(s => ({ key: s.key, code: s.code, name: s.name })) }))
-      const found = {}
-      for (let i = 0; i < ids.length; i += 25) {
-        const { data, error } = await supabase.functions.invoke('shelf-suggest', { body: { bookIds: ids.slice(i, i + 25), taxonomy } })
-        if (error || data?.error) throw new Error(data?.error || (await error?.context?.json?.().catch(() => null))?.error || 'Suggestions could not be loaded. Try again.')
-        for (const s of data.suggestions || []) found[s.id] = { category: s.category, subcategory: s.subcategory, author: s.author, note: s.note, accept: true }
-      }
-      setDrafts(cur => ({ ...cur, ...found }))
+      const found = await suggestShelfLabels(unlabeled.map(b => b.id))
+      setDrafts(cur => ({ ...cur, ...Object.fromEntries(Object.entries(found).map(([id, s]) => [id, { ...s, accept: true }])) }))
       if (!Object.keys(found).length) setSuggestError('No suggestions came back. Label these from the list below.')
     } catch (e) { setSuggestError(e.message) } finally { setBusy('') }
   }
+  // Arriving with just-added books: fetch their suggestions straight away.
+  useEffect(() => {
+    if (!newIds || !books || autoSuggested.current) return
+    autoSuggested.current = true
+    if (unlabeled.length) void suggest()
+  })
   const draftFor = b => drafts[b.id] || { category: '', subcategory: '', author: suggestFilingName(b.author), note: '', accept: false }
   const setDraft = (id, v) => setDrafts(cur => ({ ...cur, [id]: { ...draftFor(unlabeled.find(b => b.id === id)), ...cur[id], ...v } }))
   const acceptable = unlabeled.filter(b => { const d = draftFor(b); if (!d.accept) return false; try { return Boolean(shelfLabelValues(d).shelf_category) } catch { return false } })
@@ -111,7 +118,8 @@ export default function LabelReview() {
       <h1>Shelf label review</h1>
       <p className="mb-0">Assign shelf labels in bulk. Nothing is written until you apply, and only books without a label are changed unless you tick Replace on a row. Book details are never changed.</p>
       {loadError && <p role="alert">{loadError}</p>}
-      {books && <p className="label-scope">{books.length - unlabeled.length} of {books.length} books labeled · {unlabeled.length} without a label</p>}
+      {books && <p className="label-scope">{shelfBooks.length - allUnlabeled.length} of {shelfBooks.length} books labeled · {allUnlabeled.length} without a label{books.length > shelfBooks.length ? ` · ${books.length - shelfBooks.length} uploaded ebook${books.length - shelfBooks.length === 1 ? '' : 's'} left out` : ''}</p>}
+      {books && newIds && <p className="label-scope" role="status">Showing the {newIds.size} book{newIds.size === 1 ? '' : 's'} you just added{unlabeled.length < newIds.size ? ` (${unlabeled.length} still need${unlabeled.length === 1 ? 's' : ''} a label)` : ''}. <button type="button" className="btn btn-ghost" onClick={() => navigate(location.pathname, { replace: true, state: null })}>Show every unlabeled book</button></p>}
 
       {report && <div className="label-report" role="status"><strong>{count('changed')} labeled.</strong>{count('skipped') ? ` ${count('skipped')} skipped because the book changed since review.` : ''}{count('failed') ? ` ${count('failed')} failed.` : ''}
         {report.results.some(r => r.status !== 'changed') && <ul>{report.results.filter(r => r.status !== 'changed').map((r, i) => <li key={i}>{r.book?.title || 'A book'}: {r.status === 'skipped' ? 'skipped, its label changed after you reviewed it' : r.error}</li>)}</ul>}</div>}
@@ -141,7 +149,7 @@ export default function LabelReview() {
 
       <section className="card label-section">
         <h2><Sparkles size={18} aria-hidden="true" />Books without a label</h2>
-        {!books ? <p role="status">Loading…</p> : !unlabeled.length ? <p className="mb-0">Every book has a shelf label.</p> : <>
+        {!books ? <p role="status">Loading…</p> : !unlabeled.length ? <p className="mb-0">{newIds ? 'The books you just added all have shelf labels.' : 'Every book has a shelf label.'}</p> : <>
           <p className="card-meta">Get suggested placements from each book’s title, author and subjects, guided by how your other books are filed. Review and adjust each one, then apply the ones you tick.</p>
           <div className="flex gap-2 flex-wrap items-center"><button type="button" className="btn btn-secondary" disabled={Boolean(busy)} onClick={suggest}>{busy === 'suggest' ? 'Suggesting…' : `Suggest labels for ${unlabeled.length} book${unlabeled.length === 1 ? '' : 's'}`}</button>{suggestError && <span role="alert">{suggestError}</span>}</div>
           <ul className="label-drafts">{unlabeled.map(b => { const d = draftFor(b); let ok = false; try { ok = Boolean(shelfLabelValues(d).shelf_category) } catch { ok = false } return <li key={b.id}>

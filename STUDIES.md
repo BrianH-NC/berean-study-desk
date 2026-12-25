@@ -12,7 +12,9 @@ Brian's long-form study guides (The Heart of a King, Rival Gods, and new series)
 
 ## Content shape
 
-`studies.content = { template, cover, sections: [{ id, part, number, kicker, title, read, brief, words, status, blocks }] }`. Blocks: `p` (optionally `small`/`italic`), `h` (optionally `write`), `quote`, `callout`, `cards`, `table`, `question` (`n`, `write`), `prompt`, `refs`, `glossary`. Inline `*italic*` and `**bold**`.
+`studies.content = { template, cover, sections: [{ id, part, number, kicker, title, read, brief, words, status, blocks }] }`. Blocks: `p` (optionally `small`/`italic`), `h` (optionally `write`), `quote`, `callout`, `cards`, `table`, `question` (`n`, `write`), `prompt`, `refs`, `glossary`, `figure` (`image: { src, width, height }` as a PNG data URL, `alt`, `caption`). The cover can carry `image` too. Inline `*italic*` and `**bold**`.
+
+Illustrations: the originals draw them as vector art, not embedded pictures. `studyPdfText.js` collects each page's path bounding boxes from the pdf.js operator list; `figureFrames` in `studyImport.js` treats a frame at least half the page wide that holds two or more small marks (under 2% of its area), or holds inner shapes and has a `Fig. N` caption under it, as a figure. Its text lines become the figure's `alt`, and the importer renders the frame region to PNG (scale 2) with `renderRegions`. Callout boxes and plain tables stay text. Re-reading a study remaps written answers by block type and text (`remapResponses`).
 
 ## PDF editions
 

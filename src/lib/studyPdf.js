@@ -186,6 +186,21 @@ class Layout {
     if (caption) { this.y += 3; this.text(caption, { base: 'sans', size: 7.6, leading: 10, color: this.c.muted, after: 2 }) }
     this.y += 8
   }
+  // A figure at its original size (narrowed to the text width), kept whole on one page.
+  figure(b) {
+    const img = b.image?.src && this.images?.get(b.image.src)
+    if (!img) { if (b.alt) this.box({ title: '', body: b.alt }); return }
+    const room = H - this.m.top - this.m.bottom - 30
+    let w = Math.min(this.width, b.image.width || this.width) * (this.figureScale || 1), h = w * img.height / img.width
+    if (h > room) { h = room; w = h * img.width / img.height }
+    const capH = b.caption ? this.measure(b.caption, 7.6, 10, this.width, 'sans') + 4 : 0
+    this.ensure(h + capH + 8)
+    this.y += 4
+    this.page.drawImage(img, { x: this.m.left + (this.width - w) / 2, y: H - this.y - h, width: w, height: h })
+    this.y += h + 4
+    if (b.caption) this.text(b.caption, { base: 'sans', size: 7.6, leading: 10, color: this.c.muted, after: 2 })
+    this.y += 6
+  }
   block(b, section) {
     const d = this.design, size = d.body.size, lead = d.body.leading
     switch (b.type) {
@@ -218,6 +233,7 @@ class Layout {
         return
       }
       case 'table': return this.table(b)
+      case 'figure': return this.figure(b)
       case 'question': {
         const label = `${b.n ? `${b.n}. ` : ''}${b.text}`
         this.ensure(this.measure(label, size, lead, this.width) + 18 * 4)
@@ -294,10 +310,18 @@ function cover(L) {
     for (const ch of safe(fonts.sansBold, (cv.series || '').toUpperCase())) { page.drawText(ch, { x: sx, y: H - 58, size: 13, font: fonts.sansBold.font, color: c.gold }); sx += fonts.sansBold.font.widthOfTextAtSize(ch, 13) + (ch === ' ' ? 6 : 3.2) }
     let y = left(study.title || cv.title || '', 124, 39, 'display', c.accent)
     y = left(study.subtitle || cv.subtitle || '', y + 14, 15.5, 'body', c.ink)
-    page.drawRectangle({ x: 39, y: H - 412, width: W - 78, height: 150, color: c.tint })
-    page.drawLine({ start: { x: 120, y: H - 400 }, end: { x: W / 2, y: H - 330 }, thickness: 5, color: c.gold })
-    page.drawLine({ start: { x: W - 120, y: H - 400 }, end: { x: W / 2, y: H - 330 }, thickness: 5, color: c.accent })
-    page.drawLine({ start: { x: W / 2, y: H - 330 }, end: { x: W / 2, y: H - 280 }, thickness: 5, color: c.accent })
+    const art = cv.image?.src && L.images?.get(cv.image.src)
+    if (art) {
+      // The cover drawing from the original, fitted into the cover's picture panel.
+      const bw = W - 78, bh = 162, scale = Math.min(bw / art.width, bh / art.height)
+      const w = art.width * scale, h = art.height * scale
+      page.drawImage(art, { x: 39 + (bw - w) / 2, y: H - 262 - (bh + h) / 2, width: w, height: h })
+    } else {
+      page.drawRectangle({ x: 39, y: H - 412, width: W - 78, height: 150, color: c.tint })
+      page.drawLine({ start: { x: 120, y: H - 400 }, end: { x: W / 2, y: H - 330 }, thickness: 5, color: c.gold })
+      page.drawLine({ start: { x: W - 120, y: H - 400 }, end: { x: W / 2, y: H - 330 }, thickness: 5, color: c.accent })
+      page.drawLine({ start: { x: W / 2, y: H - 330 }, end: { x: W / 2, y: H - 280 }, thickness: 5, color: c.accent })
+    }
     const kicker = cv.kicker || (study.number != null ? `Study ${numberWord(study.number)} · History, Scripture & Theology` : '')
     if (kicker) left(kicker.toUpperCase().replace(/ · /g, '  •  '), 456, 8.5, 'sansBold', c.gold)
     if (cv.key_verse?.text) { const yy = left(`*“${cv.key_verse.text}”*`, 489, 13, 'body', c.ink); left(cv.key_verse.ref || '', yy + 2, 7.5, 'sans', c.muted) }
@@ -358,6 +382,10 @@ export async function buildReadingEdition(study) {
   const fonts = await loadFonts(doc, design)
   const L = new Layout(doc, fonts, design, study)
   const sections = study.content?.sections || []
+  // Illustrations are stored as PNG data URLs; embed each once before laying out.
+  L.images = new Map()
+  const srcs = [study.content?.cover?.image?.src, ...sections.flatMap(s => (s.blocks || []).filter(b => b.type === 'figure').map(b => b.image?.src))].filter(src => typeof src === 'string' && src.startsWith('data:image/png;base64,'))
+  for (const src of new Set(srcs)) { try { L.images.set(src, await doc.embedPng(src)) } catch { /* a damaged picture falls back to its text */ } }
   cover(L)
   // Reserve the contents pages now; they are filled once the page numbers are known.
   const tocLines = sections.length + new Set(sections.map(s => s.part).filter(Boolean)).size
@@ -366,8 +394,7 @@ export async function buildReadingEdition(study) {
   for (let i = 0; i < tocPages; i++) L.newPage()
   const outline = [], toc = []
   let part = ''
-  for (const s of sections) {
-    L.currentSection = s
+  const drawSection = s => {
     const workbook = design === DESIGNS.workbook
     if (s.part && s.part !== part && !workbook) {
       part = s.part
@@ -375,7 +402,7 @@ export async function buildReadingEdition(study) {
       L.newPage()
       outline.push({ title: s.part, page: L.pages.length - 1, level: 0 }); toc.push({ title: s.part, page: L.pages.length, part: true })
       L.y = 50; L.text(s.part, { base: 'display', size: 20.5, leading: 25, color: L.c.accent, after: partOnly ? 6 : 10 })
-      if (partOnly) { renderSectionBody(L, s); continue }
+      if (partOnly) { renderSectionBody(L, s); return }
     } else if (design.sectionNewPage || !L.page) L.newPage()
     const label = `${s.number != null ? `${s.number}. ` : ''}${s.title}`
     if (!(s.part && s.title === s.part)) {
@@ -393,6 +420,23 @@ export async function buildReadingEdition(study) {
       L.onContinue = null
     }
     renderSectionBody(L, s)
+  }
+  for (const s of sections) {
+    L.currentSection = s
+    const start = { pages: L.pages.length, outline: outline.length, toc: toc.length, part }
+    drawSection(s)
+    // A workbook section keeps to its own page where it can: if an illustration pushed a few lines
+    // onto another page, the section is laid out again with the illustrations a little smaller.
+    if (design !== DESIGNS.workbook || L.pages.length - start.pages < 2 || !(s.blocks || []).some(b => b.type === 'figure' && L.images.get(b.image?.src))) continue
+    const undo = () => { while (L.pages.length > start.pages) { L.pages.pop(); doc.removePage(doc.getPageCount() - 1) } outline.length = start.outline; toc.length = start.toc; part = start.part }
+    const best = { scale: 1, pages: L.pages.length - start.pages }
+    for (const scale of [0.8, 0.65]) {
+      undo(); L.figureScale = scale; drawSection(s)
+      const n = L.pages.length - start.pages
+      if (n < best.pages) { best.scale = scale; best.pages = n; break }
+    }
+    if (L.figureScale !== best.scale) { undo(); L.figureScale = best.scale; drawSection(s) }
+    L.figureScale = 1
   }
   // Booklets fold in fours: pad with lined note pages.
   while (L.pages.length % 4 !== 0) { L.newPage(); L.y = design === DESIGNS.workbook ? 58 : 56; L.text('Notes', { base: 'display', size: design === DESIGNS.workbook ? 23 : 16, leading: 24, color: L.c.accent, after: 4 }); L.fillLines(8) }

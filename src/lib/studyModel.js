@@ -117,3 +117,25 @@ export function pairStudyFiles(files = []) {
 
 export const fileSlug = text => String(text || 'Study').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '_').slice(0, 120) || 'Study'
 export const editionFilename = (study, edition) => `${fileSlug(study.title)}_${edition === 'booklet' ? 'Booklet_Printing_Edition' : 'Reading_Edition'}.pdf`
+
+// When a study is read again from its PDF, block positions can shift (an illustration replaces the
+// boxes it was drawn with), so written answers move to the block with the same words.
+export function remapResponses(oldContent, newContent, responses = {}) {
+  const sig = b => b ? `${b.type}|${String(b.text || '').replace(/\s+/g, ' ').trim().toLowerCase()}` : ''
+  const blockAt = (content, key) => {
+    const [sid, idx] = String(key).split(':')
+    return content?.sections?.find(s => s.id === sid)?.blocks?.[Number(idx)]
+  }
+  const fresh = new Map()
+  for (const s of newContent?.sections || []) s.blocks.forEach((b, i) => { const k = sig(b); if (!fresh.has(k)) fresh.set(k, []); fresh.get(k).push(responseKey(s.id, i)) })
+  const out = {}, moved = new Set()
+  for (const [key, value] of Object.entries(responses || {})) {
+    if (!value) continue
+    const old = blockAt(oldContent, key)
+    const candidates = old ? (fresh.get(sig(old)) || []).filter(k => !moved.has(k)) : []
+    const target = candidates.includes(key) ? key : candidates[0] || key
+    if (out[target]) { out[key] = value; continue }
+    out[target] = value; moved.add(target)
+  }
+  return out
+}

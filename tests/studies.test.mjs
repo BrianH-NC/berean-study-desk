@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { bookletOrder, fileStudies, matchesFilter, pairStudyFiles, tableOfContents, themeCounts, wordCount, generationProgress, editionFilename } from '../src/lib/studyModel.js'
-import { parseStudyPages, unspace, titleCase, numberFromWords } from '../src/lib/studyImport.js'
+import { remapResponses, bookletOrder, fileStudies, matchesFilter, pairStudyFiles, tableOfContents, themeCounts, wordCount, generationProgress, editionFilename } from '../src/lib/studyModel.js'
+import { parseStudyPages, unspace, titleCase, numberFromWords, figureFrames, figureRegions, applyFigureImages } from '../src/lib/studyImport.js'
 import { DEFAULT_STANDARDS, standardsFor } from '../supabase/functions/_shared/studyTemplates.js'
 
 test('booklet order puts the last and first pages on the outer sheet, then works inward', () => {
@@ -111,6 +111,42 @@ test('a workbook PDF becomes sections with kickers, passages, paragraphs, callou
   assert.equal(tableOfContents(content).length, 1)
   assert.ok(wordCount(content) > 30)
   assert.deepEqual(generationProgress(content), { done: content.sections.length, total: content.sections.length, complete: true })
+})
+
+test('an illustration (a frame holding small drawn marks) becomes a figure in place of its words', () => {
+  const pages = workbookPages()
+  const p = pages[1]
+  // A framed map below the callout: a rounded frame, three dots and a label inside it, then a caption.
+  p.drawings = [
+    { x0: 39, y0: 32, x1: 357, y1: 32, curved: false },
+    { x0: 39, y0: 200, x1: 357, y1: 245, curved: true },
+    { x0: 39, y0: 280, x1: 357, y1: 380, curved: true },
+    { x0: 100, y0: 300, x1: 105, y1: 305, curved: true }, { x0: 200, y0: 320, x1: 205, y1: 325, curved: true }, { x0: 300, y0: 340, x1: 305, y1: 345, curved: true },
+  ]
+  p.items.push(item('Jerusalem', 'Lato-Bold', 8, 110, 305, 40), item('Fig. 1. Relative locations only.', 'Raleway-Regular', 7, 39, 392, 150))
+  p.items = p.items.map(it => it.str === 'After the box, the page goes on.' ? { ...it, y: 420 } : it)
+  assert.deepEqual(figureFrames(p).map(f => f.detail), [0, 3])
+  const { content } = parseStudyPages(pages, { filename: 'Sample_Series_03_The_Test_Study_Reading_Edition.pdf' })
+  const first = content.sections[0]
+  assert.deepEqual(first.blocks.map(b => b.type), ['p', 'p', 'callout', 'figure', 'p'])
+  const fig = first.blocks[3]
+  assert.equal(fig.caption, 'Fig. 1. Relative locations only.')
+  assert.equal(fig.alt, 'Jerusalem')
+  assert.deepEqual(fig.region, { page: 1, x0: 36, y0: 277, x1: 360, y1: 383 })
+  // The importer fills in the picture; a failed picture falls back to the figure's words.
+  const list = figureRegions(content)
+  assert.equal(list.length, 1)
+  applyFigureImages(content, list, [{ src: 'data:image/png;base64,AA', width: 324, height: 106 }])
+  assert.equal(first.blocks[3].image.width, 324); assert.equal(first.blocks[3].region, undefined)
+  const again = parseStudyPages(pages, {}).content
+  applyFigureImages(again, figureRegions(again), [null])
+  assert.deepEqual(again.sections[0].blocks[3], { type: 'callout', title: '', text: 'Jerusalem' })
+})
+
+test('written answers follow their questions when a re-read shifts block positions', () => {
+  const old = { sections: [{ id: 's1', blocks: [{ type: 'p', text: 'Intro' }, { type: 'cards', items: [] }, { type: 'cards', items: [] }, { type: 'question', n: 1, text: 'Who was king?' }, { type: 'h', text: 'Journal', write: true }] }] }
+  const fresh = { sections: [{ id: 's1', blocks: [{ type: 'p', text: 'Intro' }, { type: 'figure', alt: 'map' }, { type: 'question', n: 1, text: 'Who was king?' }, { type: 'h', text: 'Journal', write: true }] }] }
+  assert.deepEqual(remapResponses(old, fresh, { 's1:3': 'Jehoiakim', 's1:4': 'Notes', 's1:9': 'kept', 's1:0': '' }), { 's1:2': 'Jehoiakim', 's1:3': 'Notes', 's1:9': 'kept' })
 })
 
 test('series standards default to Brian’s prompts, with the Israel emphasis for kings of Israel', () => {

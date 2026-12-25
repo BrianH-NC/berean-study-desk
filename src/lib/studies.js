@@ -2,15 +2,15 @@
 // private storage, importing a study from its PDFs, and the study-generate Edge Function.
 import { supabase } from './supabase'
 import { authHeaders } from './functionAuth'
-import { parseStudyPages } from './studyImport'
-import { editionFilename } from './studyModel'
+import { parseStudyPages, figureRegions, applyFigureImages } from './studyImport'
+import { editionFilename, remapResponses } from './studyModel'
 
 const FUNCTIONS_BASE = import.meta.env.VITE_SUPABASE_URL + '/functions/v1'
 const bucket = () => supabase.storage.from('study-files')
 function checked({ data, error }) { if (error) throw error; return data }
 
 const SERIES_FIELDS = ['family', 'title', 'category', 'template', 'description', 'standards', 'position']
-const STUDY_FIELDS = ['series_id', 'number', 'title', 'subtitle', 'category', 'themes', 'passages', 'topic', 'source', 'status', 'content']
+const STUDY_FIELDS = ['series_id', 'number', 'title', 'subtitle', 'category', 'themes', 'passages', 'topic', 'source', 'status', 'content', 'responses']
 const pick = (values, fields) => Object.fromEntries(Object.entries(values).filter(([k]) => fields.includes(k)))
 
 export async function listSeries(userId) {
@@ -19,7 +19,7 @@ export async function listSeries(userId) {
 
 // The index needs everything but each study's full text.
 export async function listStudies(userId) {
-  return checked(await supabase.from('studies').select('id,series_id,number,title,subtitle,category,themes,passages,source,status,created_at,updated_at,cover:content->cover,study_files(id,edition,filename,bytes,origin)').eq('user_id', userId))
+  return checked(await supabase.from('studies').select('id,series_id,number,title,subtitle,category,themes,passages,source,status,created_at,updated_at,cover_description:content->cover->>description,study_files(id,edition,path,filename,bytes,origin)').eq('user_id', userId))
 }
 
 export async function getStudy(userId, id) {
@@ -89,12 +89,39 @@ export function saveBlob(blob, filename) {
   setTimeout(() => URL.revokeObjectURL(url), 60000)
 }
 
-export async function openStudyFile(file) {
-  const blob = await downloadStudyFile(file)
-  const url = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }))
-  const win = window.open(url, '_blank', 'noopener')
-  if (!win) saveBlob(blob, file.filename)
-  setTimeout(() => URL.revokeObjectURL(url), 120000)
+// Opens a stored edition in a new tab. Call it straight from the tap: iPhone Safari only allows a new
+// tab opened in the tap itself, so the tab opens first and the private link (good for ten minutes)
+// is filled in once storage answers. If the browser blocks the tab, the PDF opens in this one.
+export function openStudyFile(file) {
+  const win = window.open('', '_blank')
+  try { if (win) { win.document.title = file.filename || 'Study PDF'; win.document.body.textContent = 'Opening the PDF…' } } catch { /* a blocked or cross-origin tab */ }
+  return (async () => {
+    let path = file.path
+    if (!path) path = checked(await supabase.from('study_files').select('path').eq('id', file.id).single()).path
+    const { signedUrl } = checked(await bucket().createSignedUrl(path, 600))
+    if (win && !win.closed) win.location.replace(signedUrl)
+    else window.location.assign(signedUrl)
+  })().catch(error => { try { win?.close() } catch { /* already closed */ } throw error })
+}
+
+// Reads a Reading Edition PDF into study content, with its illustrations copied as pictures.
+async function readStudyContent(source, filename, { onProgress = () => {}, signal } = {}) {
+  const { openStudyPdf } = await import('./studyPdfText')
+  const opened = await openStudyPdf(source, { onProgress, signal })
+  try {
+    const { pages } = opened
+    if (pages[0] && pages[0].width > pages[0].height) throw new Error(`${filename} looks like the booklet edition. Choose the Reading Edition for the text.`)
+    onProgress('Laying out the study…')
+    const parsed = parseStudyPages(pages, { filename })
+    const list = figureRegions(parsed.content)
+    let images = list.length ? await opened.renderRegions(list.map(f => f.region), { scale: 2, onProgress }) : []
+    // Studies are kept under 3 MB; very large pictures are copied again at a smaller size.
+    const size = imgs => imgs.reduce((n, img) => n + (img?.src.length || 0), 0)
+    if (size(images) > 2_200_000) images = await opened.renderRegions(list.map(f => f.region), { scale: 1.25, onProgress })
+    if (size(images) > 2_200_000) images = images.map(() => null)
+    applyFigureImages(parsed.content, list, images)
+    return parsed
+  } finally { await opened.close() }
 }
 
 // Finds or makes the series a parsed study names.
@@ -112,19 +139,36 @@ export async function seriesFor(userId, seriesList, meta) {
 export async function importStudyFromPdfs(userId, { reading, booklet }, { seriesList, existing = [], onProgress = () => {}, signal } = {}) {
   if (!reading) throw new Error('Choose the Reading Edition PDF; the booklet edition is imposed and can’t be read in order.')
   await assertPdf(reading); if (booklet) await assertPdf(booklet)
-  const { readStudyPdfPages } = await import('./studyPdfText')
-  const pages = await readStudyPdfPages(reading, { onProgress, signal })
-  if (pages[0] && pages[0].width > pages[0].height) throw new Error(`${reading.name} looks like the booklet edition. Choose the Reading Edition for the text.`)
-  onProgress('Laying out the study…')
-  const { content, meta } = parseStudyPages(pages, { filename: reading.name })
+  const { content, meta } = await readStudyContent(reading, reading.name, { onProgress, signal })
   const series = await seriesFor(userId, seriesList, meta)
   const values = { series_id: series?.id || null, number: Number.isFinite(meta.number) ? meta.number : null, title: meta.title.slice(0, 300), subtitle: meta.subtitle.slice(0, 500), category: series?.category || meta.category, themes: meta.themes.slice(0, 20), passages: meta.passages.slice(0, 1000), source: 'imported', status: 'ready', content }
   const match = existing.find(s => s.title.toLowerCase() === values.title.toLowerCase() && (s.series_id || null) === values.series_id)
-  const study = match ? await saveStudy(userId, { id: match.id, updated_at: match.updated_at }, { ...values, number: match.number ?? values.number, themes: match.themes?.length ? match.themes : values.themes }) : await saveStudy(userId, null, values)
+  let study
+  if (match) {
+    const full = await getStudy(userId, match.id)
+    const responses = full?.responses && Object.keys(full.responses).length ? { responses: remapResponses(full.content, content, full.responses) } : {}
+    study = await saveStudy(userId, { id: match.id, updated_at: full?.updated_at || match.updated_at }, { ...values, ...responses, number: match.number ?? values.number, themes: match.themes?.length ? match.themes : values.themes })
+  } else study = await saveStudy(userId, null, values)
   onProgress('Saving the PDF editions…')
   await uploadStudyFile(userId, study.id, 'reading', reading)
   if (booklet) await uploadStudyFile(userId, study.id, 'booklet', booklet)
   return study
+}
+
+// Reads an imported study again from the Reading Edition already saved with it, so it picks up
+// what the importer has learned since (illustrations, for one). Series, number, themes and written
+// answers stay; answers follow their questions if positions shift.
+export async function rereadStudy(userId, studyId, { onProgress = () => {}, signal } = {}) {
+  const study = await getStudy(userId, studyId)
+  if (!study) throw new Error('This study was not found.')
+  const file = (study.study_files || []).find(f => f.edition === 'reading')
+  if (!file) throw new Error('This study has no Reading Edition PDF saved to read from.')
+  onProgress('Downloading the Reading Edition…')
+  const blob = await downloadStudyFile(file)
+  const { content, meta } = await readStudyContent(blob, file.filename || 'study.pdf', { onProgress, signal })
+  onProgress('Saving…')
+  const responses = remapResponses(study.content, content, study.responses || {})
+  return saveStudy(userId, study, { content, responses, title: study.title || meta.title, subtitle: study.subtitle || meta.subtitle, passages: study.passages || meta.passages })
 }
 
 // Builds both editions from the study's content and saves them in place of any built ones.

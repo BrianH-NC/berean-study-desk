@@ -194,6 +194,61 @@ function boxBlock(lines, body) {
   return { type: 'cards', ...(title ? { title } : {}), items: clean }
 }
 
+// Illustrations: the studies draw them as vector art inside a framed box (a map, a timeline, a
+// schematic), so a figure is a large frame holding small marks (dots, arrows, short rules), or a
+// frame with a "Fig. N" caption under it. A callout box (a frame with at most an accent bar) and a
+// plain table (full-width row bands with no frame) are not figures and stay text.
+const boxArea = d => Math.max(d.x1 - d.x0, 0.5) * Math.max(d.y1 - d.y0, 0.5)
+const holds = (outer, inner, slack = 1) => inner.x0 >= outer.x0 - slack && inner.y0 >= outer.y0 - slack && inner.x1 <= outer.x1 + slack && inner.y1 <= outer.y1 + slack
+const sameBox = (a, b) => Math.abs(a.x0 - b.x0) < 2 && Math.abs(a.y0 - b.y0) < 2 && Math.abs(a.x1 - b.x1) < 2 && Math.abs(a.y1 - b.y1) < 2
+
+export function figureFrames(page) {
+  const W = page.width || 396, H = page.height || 612
+  const drawings = (page.drawings || []).filter(d => [d.x0, d.y0, d.x1, d.y1].every(Number.isFinite))
+  const frames = drawings.filter(d => d.x1 - d.x0 >= W * 0.5 && d.y1 - d.y0 >= 36 && !(d.x1 - d.x0 > W * 0.85 && d.y1 - d.y0 > H * 0.85))
+  const outer = []
+  for (const f of frames) if (!frames.some(g => g !== f && holds(g, f) && boxArea(g) > boxArea(f) * 1.02) && !outer.some(o => sameBox(o, f))) outer.push(f)
+  return outer.map(f => {
+    const inner = drawings.filter(d => d !== f && !sameBox(d, f) && holds(f, d))
+    const detail = inner.filter(d => boxArea(d) < boxArea(f) * 0.02).length
+    return { x0: f.x0, y0: f.y0, x1: f.x1, y1: f.y1, detail, inner: inner.length }
+  }).sort((a, b) => a.y0 - b.y0)
+}
+
+const lineIn = (l, f) => l.y - l.size * 0.8 >= f.y0 - 1 && l.y <= f.y1 + 1 && l.x >= f.x0 - 1 && l.xEnd <= f.x1 + 1
+const padded = (f, page, pad = 3) => ({ x0: Math.max(0, f.x0 - pad), y0: Math.max(0, f.y0 - pad), x1: Math.min(page.width || 396, f.x1 + pad), y1: Math.min(page.height || 612, f.y1 + pad) })
+
+// Frames on a page that are figures, with the text lines drawn inside them.
+function pageFigures(page, lines) {
+  return figureFrames(page).filter(f => f.detail >= 2 || f.inner >= 2 && lines.some(l => /^Fig\.\s*\d+/i.test(l.text) && l.y > f.y1 && l.y - f.y1 < 34)).map(f => ({ ...f, lines: lines.filter(l => lineIn(l, f)) }))
+}
+
+function figureBlock(f, p, page) {
+  // The words drawn in the figure stay with it as its text description (alt text and search).
+  const alt = f.lines.map(l => l.text).join(' ').replace(/\s+/g, ' ').trim().slice(0, 600)
+  return { type: 'figure', alt: alt || 'Illustration', region: { page: p, ...padded(f, page) } }
+}
+
+// The page regions still to be copied as pictures (the importer renders them, then calls applyFigureImages).
+export function figureRegions(content) {
+  const out = []
+  if (content?.cover?.region) out.push({ target: content.cover, region: content.cover.region })
+  for (const s of content?.sections || []) for (const b of s.blocks || []) if (b.type === 'figure' && b.region) out.push({ target: b, region: b.region })
+  return out
+}
+
+// Puts rendered pictures in place; a figure whose picture failed falls back to its text.
+export function applyFigureImages(content, list, images) {
+  list.forEach(({ target }, i) => {
+    const img = images[i]
+    delete target.region
+    if (target === content.cover) { if (img) target.image = img; return }
+    if (img) target.image = img
+    else { const text = target.alt || ''; for (const k of Object.keys(target)) delete target[k]; Object.assign(target, { type: 'callout', title: '', text }) }
+  })
+  return content
+}
+
 export function parseStudyPages(pages, { filename = '' } = {}) {
   if (!pages?.length) throw new Error('This PDF has no pages.')
   const allLines = pages.map(linesOf)
@@ -220,7 +275,9 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
   const partCluster = clusters.filter(c => main && c.sizes[0] > main.sizes[main.sizes.length - 1]).sort((a, b) => b.sizes[0] - a.sizes[0])[0]
   const partMin = partCluster ? partCluster.sizes[0] - 0.3 : Infinity
 
-  const cover = parseCover(allLines[0], body)
+  const coverFig = pages[0] ? figureFrames(pages[0]).filter(f => f.detail >= 2).sort((a, b) => boxArea(b) - boxArea(a))[0] : null
+  const cover = parseCover(coverFig ? allLines[0].filter(l => !lineIn(l, coverFig)) : allLines[0], body)
+  if (coverFig) cover.region = { page: 0, ...padded(coverFig, pages[0]) }
   const sections = []
   let section = null, part = '', pendingKicker = '', block = null, box = [], lastLine = null, lastWasShortEnd = true
   const pageMargin = lines => mode(lines.filter(isBodyStyle).map(l => Math.round(l.x))) ?? Math.min(...lines.map(l => Math.round(l.x)))
@@ -248,8 +305,16 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
     const margin = pageMargin(lines)
     const right = Math.max(...lines.filter(isBodyStyle).map(l => l.xEnd), 0)
     let pageFirst = true
+    const figs = pageFigures(page, lines)
+    const emitFigure = f => {
+      flushBox(); ensureSection(); section.blocks.push(figureBlock(f, p, page)); f.done = true
+      block = null; lastLine = { ...(lastLine || lines[0]), y: f.y1 }; pageFirst = false; lastWasShortEnd = true
+    }
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i], next = lines[i + 1]
+      const inFig = figs.find(f => f.lines.includes(l))
+      for (const f of figs) if (!f.done && f !== inFig && f.y0 < l.y - l.size) emitFigure(f)
+      if (inFig) { if (!inFig.done) emitFigure(inFig); continue }
       const gapBefore = lastLine && !pageFirst ? l.y - lastLine.y : body.leading
       // Writing space: a big empty gap after a heading, question or prompt.
       if (gapBefore > body.leading * 3.2 && block) writeAfter(block)
@@ -282,7 +347,7 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
         while (lines[i + 1] && lines[i + 1].family === l.family && Math.abs(lines[i + 1].size - l.size) < 0.4 && lines[i + 1].y - lines[i].y < l.size * 2) { caption += ' ' + lines[++i].text }
         flushBox(); ensureSection()
         const target = section.blocks[section.blocks.length - 1]
-        if (target && ['table', 'cards', 'callout'].includes(target.type)) target.caption = caption.replace(/\s+/g, ' ').trim()
+        if (target && ['table', 'cards', 'callout', 'figure'].includes(target.type)) target.caption = caption.replace(/\s+/g, ' ').trim()
         else section.blocks.push({ type: 'p', text: caption, small: true })
         block = null; lastLine = lines[i]; pageFirst = false; continue
       }
@@ -313,6 +378,7 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
       lastWasShortEnd = l.xEnd < right - Math.max(24, body.size * 2.5) || /[.?!:”"]$/.test(l.text) && l.xEnd < right - body.size
       lastLine = l; pageFirst = false
     }
+    for (const f of figs) if (!f.done) emitFigure(f)
     flushBox()
     if (lastLine && block?.type === 'question') { /* a question at the foot of a page keeps its writing space */ }
     if (block && lastLine && H * 0.9 - lastLine.y > body.leading * 3.2) writeAfter(block)

@@ -1,3 +1,7 @@
+## Studies fixes — 2026-12-25 (1.35.1)
+
+PDF buttons failed with `e.replace` because `listStudies` didn't select `study_files.path`; opening now uses a tab opened in the tap plus a ten-minute signed URL, which iPhone Safari allows. Illustrations now import as `figure` blocks (see STUDIES.md), show in the reader and embed in built PDFs (workbook sections shrink figures to keep one page per section). Re-read buttons re-parse studies from their saved Reading Edition. No database or function change.
+
 ## Studies — 2026-12-25
 
 New Studies section (`/studies`) for Brian's long-form study guides: filed by category, series family and series with theme filters; in-app reader with saved answers; import from Reading + Booklet PDFs; generation from a topic using per-series standards (Brian's ChatGPT prompts) via the new `study-generate` Edge Function; Reading and Booklet PDF editions typeset in the browser with pdf-lib. See [STUDIES.md](STUDIES.md) for the content shape and the deployment order (migration `20261225_studies.sql`, then the function, then the frontend).

@@ -108,6 +108,8 @@
 .sd-callout p:last-child { margin-bottom: 0; }
 .sd-figure { margin: 18px 0; }
 .sd-figure figcaption { margin-top: 6px; font: 400 13px/18px Inter, system-ui, sans-serif; color: var(--bsd-muted); }
+.sd-illustration img { display: block; width: 100%; max-width: 560px; height: auto; border-radius: 8px; }
+.sd-cover-art { display: block; width: 100%; max-width: 420px; height: auto; margin: 12px 0; border-radius: 8px; }
 .sd-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
 .sd-cards h4 { grid-column: 1 / -1; }
 .sd-card { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; background: var(--bsd-surface-2); border-radius: 8px; }

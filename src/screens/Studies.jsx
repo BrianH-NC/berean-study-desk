@@ -6,7 +6,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, BookMarked, Download, FileUp, Hammer, Pencil, Plus, RefreshCw, Search, Sparkles, Trash2, X } from 'lucide-react'
 import { useAuth } from '../App'
 import { DEFAULT_CATEGORIES, EDITIONS, fileStudies, generationProgress, matchesFilter, pairStudyFiles, sectionLabel, tableOfContents, themeCounts, wordCount } from '../lib/studyModel'
-import { buildStudyPdfs, deleteStudy, deleteSeries, getStudy, importStudyFromPdfs, listSeries, listStudies, openStudyFile, planStudy, saveResponse, saveSeries, saveStudy, uploadStudyFile, writePendingSections } from '../lib/studies'
+import { buildStudyPdfs, deleteStudy, deleteSeries, getStudy, importStudyFromPdfs, listSeries, listStudies, openStudyFile, planStudy, rereadStudy, saveResponse, saveSeries, saveStudy, uploadStudyFile, writePendingSections } from '../lib/studies'
 import { TEMPLATES, standardsFor } from '../../supabase/functions/_shared/studyTemplates.js'
 import { StudyBlock } from '../components/StudyBlocks'
 import './Studies.css'
@@ -27,7 +27,7 @@ function EditionButtons({ files = [], compact = false }) {
 }
 
 function StudyCard({ study }) {
-  const cover = study.cover || {}
+  const cover = { description: study.cover_description }
   return <li className="sd-study-card">
     <Link to={`/studies/${study.id}`} className="sd-study-link">
       <span className="sd-study-kicker">{study.number != null ? `Study ${study.number}` : cover.description?.match(/king\s+[A-Z][\w-]+/i)?.[0] || (study.source === 'generated' ? 'Generated study' : 'Study')}{study.status !== 'ready' && <span className="sd-status">{study.status === 'generating' ? 'Writing…' : 'Draft'}</span>}</span>
@@ -59,15 +59,31 @@ export function StudiesIndex() {
   const allThemes = useMemo(() => themeCounts(studies || []), [studies])
   function toggleTheme(t) { const next = new URLSearchParams(params); const list = next.getAll('theme'); next.delete('theme'); (list.includes(t) ? list.filter(x => x !== t) : [...list, t]).forEach(x => next.append('theme', x)); setParams(next, { replace: true }) }
   function setQuery(q) { const next = new URLSearchParams(params); if (q) next.set('q', q); else next.delete('q'); setParams(next, { replace: true }) }
+  const [rereading, setRereading] = useState('')
+  const rereadable = (studies || []).filter(s => s.source === 'imported' && (s.study_files || []).some(f => f.edition === 'reading'))
+  // Reads every imported study again from its saved Reading Edition (to bring in illustrations).
+  async function rereadAll() {
+    if (!confirm(`Read all ${rereadable.length} imported studies again from their saved Reading Edition PDFs? Illustrations come in as pictures; your written answers, series, numbers and themes stay.`)) return
+    setError(''); const failed = []
+    for (const [i, st] of rereadable.entries()) {
+      setRereading(`Reading ${st.title} again (${i + 1} of ${rereadable.length})…`)
+      try { await rereadStudy(user.id, st.id) } catch (e) { failed.push(`${st.title}: ${e.message}`) }
+    }
+    setRereading('')
+    if (failed.length) setError(`Some studies could not be read again. ${failed.join(' ')}`)
+    listStudies(user.id).then(setStudies).catch(() => {})
+  }
 
   return <div className="page sd-page">
     <header className="sd-head">
       <div><h1>Studies</h1><p className="sd-muted">Your study guides by category and series. Read them here, print either edition, or write a new one.</p></div>
       <div className="sd-actions">
+        {rereadable.length > 0 && <button type="button" className="btn btn-ghost" disabled={!!rereading} onClick={rereadAll}><RefreshCw size={16} aria-hidden="true" />Re-read imported</button>}
         <Link className="btn btn-secondary" to="/studies/import"><FileUp size={16} aria-hidden="true" />Import PDFs</Link>
         <Link className="btn btn-primary" to="/studies/new"><Sparkles size={16} aria-hidden="true" />New study</Link>
       </div>
     </header>
+    {rereading && <p role="status" className="sd-work">{rereading}</p>}
     {error && <p role="alert" className="sd-error">{error.includes('study') && error.includes('exist') ? 'Studies isn’t set up in the database yet.' : error}</p>}
     {studies === null ? <p role="status">Loading studies…</p> : studies.length === 0 && series.length === 0 ? <section className="sd-card sd-empty">
       <BookMarked size={28} aria-hidden="true" /><h2>No studies yet</h2>
@@ -137,6 +153,9 @@ export function StudyReader() {
     if (replaceUploaded && !confirm('Replace the PDFs you uploaded with editions built from the text here? Your uploaded files will be deleted.')) return
     setError(''); try { await buildStudyPdfs(user.id, study, { onProgress: setWork, keepUploaded: !replaceUploaded }); await load() } catch (e) { setError(e.message) } finally { setWork('') }
   }
+  async function reread() {
+    setError(''); try { setStudy({ ...(await rereadStudy(user.id, study.id, { onProgress: setWork })), study_files: study.study_files }); await load() } catch (e) { setError(e.message) } finally { setWork('') }
+  }
   async function remove() {
     if (!confirm(`Delete “${study.title}”, its written answers and its PDF editions?`)) return
     try { await deleteStudy(user.id, study); navigate('/studies') } catch (e) { setError(e.message) }
@@ -148,6 +167,7 @@ export function StudyReader() {
       {(cover.series || seriesRow?.title) && <p className="sd-cover-series">{cover.series || seriesRow?.title}{study.number != null ? ` · Study ${study.number}` : ''}</p>}
       <h1>{study.title}</h1>
       {study.subtitle && <p className="sd-cover-sub">{study.subtitle}</p>}
+      {cover.image?.src && <img className="sd-cover-art" src={cover.image.src} width={cover.image.width} height={cover.image.height} alt="" />}
       {cover.description && <p className="sd-muted">{cover.description}</p>}
       {(cover.texts || []).map(t => <p key={t.label} className="sd-cover-texts"><strong>{t.label}:</strong> {t.refs}</p>)}
       {cover.key_verse?.text && <blockquote className="sd-quote"><p>“{cover.key_verse.text}”</p>{cover.key_verse.ref && <cite>{cover.key_verse.ref}</cite>}</blockquote>}
@@ -155,6 +175,7 @@ export function StudyReader() {
       <div className="sd-cover-bar">
         <EditionButtons files={study.study_files} />
         <div className="sd-actions">
+          {study.source === 'imported' && (study.study_files || []).some(f => f.edition === 'reading') && <button type="button" className="btn btn-ghost" disabled={!!work} onClick={reread} title="Read this study again from its saved Reading Edition PDF"><RefreshCw size={16} aria-hidden="true" />Re-read PDF</button>}
           <button type="button" className="btn btn-ghost" onClick={() => setEditing(v => !v)}><Pencil size={16} aria-hidden="true" />Details</button>
           <button type="button" className="btn btn-ghost" onClick={remove}><Trash2 size={16} aria-hidden="true" />Delete</button>
         </div>

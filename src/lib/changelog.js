@@ -4,6 +4,14 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.35.2',
+    date: '2026-12-25',
+    title: 'More cover drawings come through',
+    changes: [
+      { kind: 'fix', text: 'Importing or re-reading a study now picks up cover drawings made of a few large shapes, such as a shield or a city outline, not only detailed ones.' },
+    ],
+  },
+  {
     version: '1.35.1',
     date: '2026-12-25',
     title: 'Study PDFs open on iPhone, and illustrations come through',

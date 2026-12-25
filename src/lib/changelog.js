@@ -4,6 +4,19 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.35.0',
+    date: '2026-12-25',
+    title: 'Studies, for your long-form study guides',
+    changes: [
+      { kind: 'new', text: 'A Studies page files your study guides by category, then series, with theme tags you can filter across every series. The Heart of a King · Judah and · Israel sit together as one family.' },
+      { kind: 'new', text: 'Each study reads in the app with its contents beside it, and you can open or print its Reading Edition (5.5 × 8.5 in) and Booklet Printing Edition (US Letter landscape, imposed for folding).' },
+      { kind: 'new', text: 'Questions and journal prompts have a writing box under them, and what you write is saved with the study.' },
+      { kind: 'new', text: 'Import PDFs: choose both editions of your studies at once. The Reading Edition is read into the app and the booklet is attached for printing.' },
+      { kind: 'new', text: 'New study: describe a topic and the study is planned, then written section by section at the series’ standards (from your ChatGPT prompts), then made into both PDF editions. You can leave and continue later.' },
+      { kind: 'new', text: 'Each series keeps its own standards, which you can read and edit before writing the next study.' },
+    ],
+  },
+  {
     version: '1.34.0',
     date: '2026-12-22',
     title: 'Every new book gets a shelf label',

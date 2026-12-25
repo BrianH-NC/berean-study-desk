@@ -1,3 +1,7 @@
+## Studies — 2026-12-25
+
+New Studies section (`/studies`) for Brian's long-form study guides: filed by category, series family and series with theme filters; in-app reader with saved answers; import from Reading + Booklet PDFs; generation from a topic using per-series standards (Brian's ChatGPT prompts) via the new `study-generate` Edge Function; Reading and Booklet PDF editions typeset in the browser with pdf-lib. See [STUDIES.md](STUDIES.md) for the content shape and the deployment order (migration `20261225_studies.sql`, then the function, then the frontend).
+
 ## Passage sermon links — 2026-10-18
 
 Spurgeon passage matches and Andy Davis / Two Journeys chapter links are integrated into the current Bible Study, Notes context, and advanced note pages. See public/data/SERMON-INDEX.md. This ports the local sermon work from the older root checkout without replacing current screens. No database deployment needed.

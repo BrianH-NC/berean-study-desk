@@ -1,3 +1,5 @@
+import { assessmentContext, frameworkLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
+import { FrameworkDescription, EvidenceFields } from '../components/DoctrineEvidence'
 import CreatePanel from '../components/CreatePanel'
 import FindMissingCovers from '../components/FindMissingCovers'
 import { useAuth } from '../App'
@@ -51,6 +53,7 @@ export default function DoctrineCheckIndex() {
   const [authors, setAuthors] = useState('')
   const [isbn, setIsbn] = useState('')
   const [name, setName] = useState('')
+  const [evidence, setEvidence] = useState({})
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState('')
   const [scanParams, setScanParams] = useSearchParams()
@@ -160,8 +163,8 @@ export default function DoctrineCheckIndex() {
       try{
         await saveTopicLink(user.id,topic.key,'doctrine_check',id,row.title||row.name)
         const question=`Evaluate this subject specifically in relation to ${topic.name}. Explain its teaching, relevant Scripture, and any doctrinal concerns. Distinguish documented evidence from uncertainty.`
-        const {answer}=await askFollowup({label:row.title||row.name,verdict:row.verdict,summary:row.summary,strengths:row.strengths,concerns:row.concerns,denominationalNote:row.denominational_note,creationView:row.creation_view},question)
-        const result=await checksUpdate(id,{followups:[{question,answer,ts:new Date().toISOString()}]})
+        const {answer,evidence}=await askFollowup(assessmentContext(row),question)
+        const result=await checksUpdate(id,{followups:[{question,answer,evidence,evidenceMode:'recorded-context-only',ts:new Date().toISOString()}]})
         if(result.error)throw new Error(result.error)
       }catch{const failure=new Error('The main assessment was saved, but the topic follow-up or link could not be completed. You can retry a topic question below.');failure.savedId=id;throw failure}
     }
@@ -177,7 +180,7 @@ export default function DoctrineCheckIndex() {
         subjectKind === 'book'
           ? { kind: 'book', title: title.trim(), authors: authors.trim(), isbn: isbn.trim() || null }
           : { kind: 'person', name: name.trim() }
-      const { id } = await runCheck(subject, {topicFocus:topicContext})
+      const { id } = await runCheck({...subject,evidence}, {topicFocus:topicContext})
       navigate(`/checks/${id}`)
     } catch (err) {
       if(err.savedId)navigate(`/checks/${err.savedId}`,{state:{notice:err.message}});else setRunError(err.message)
@@ -310,7 +313,7 @@ export default function DoctrineCheckIndex() {
           )}
         </div>
 
-        <div className="doctrine-framework"><strong>Analysis Framework</strong><br/>Baptist Faith &amp; Message 2000. Additional doctrinal comparisons are available after the check. Creation and origins are assessed separately.</div>
+        <FrameworkDescription/>
         {topicContext&&<p className="card-meta">Topic focus: <strong>{topicContext.name}</strong>. Choose a book or author; the check will include a focused follow-up and be linked to this topic. <Link to="/checks" state={null}>Clear topic focus</Link></p>}
         <form onSubmit={handleNewCheck} className="flex gap-2 flex-wrap items-end">
           {subjectKind === 'book' ? (
@@ -334,6 +337,7 @@ export default function DoctrineCheckIndex() {
               <input id="chk-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
           )}
+          <EvidenceFields value={evidence} onChange={setEvidence} disabled={running}/>
           <button type="submit" className="btn btn-primary" disabled={running}>
             {running ? (
               <>
@@ -477,6 +481,7 @@ export default function DoctrineCheckIndex() {
       </CreatePanel>
       <div className="mb-4"><FindMissingCovers books={checks} saveCover={async (book, cover) => { await checksUpdate(book.id, {cover_url: cover}) }} onComplete={loadChecks}/></div>
       {/* Filters */}
+      <p className="card-meta">Counts reflect recorded verdicts under their original frameworks. New reports show baptism and polity separately.</p>
       <div className="flex items-center gap-3 flex-wrap mb-3">
         <div className="seg">
           {VERDICT_FILTERS.map((v) => (
@@ -557,7 +562,7 @@ export default function DoctrineCheckIndex() {
                       )}
                       <div>
                         <div className="doctrine-subject-title">{c.title || c.name}</div>{findCheckBook(c, library) && <span className="card-meta" style={{color: 'var(--bsd-forest)'}}>In your library</span>}
-                        {c.kind === 'book' && c.authors && <div className="card-meta">{c.authors}</div>}
+                        {c.kind === 'book' && c.authors && <div className="card-meta">{c.authors}</div>}<div className="card-meta">{frameworkLabel(c)}</div>{c.assessment_details?.findings?.some(f=>f.topic==='baptism'&&f.status==='distinctive')&&<span className="tag tag-neutral">Baptism distinctive</span>}{c.assessment_details?.findings?.some(f=>f.topic==='polity'&&f.status==='distinctive')&&<span className="tag tag-neutral">Polity distinctive</span>}
                       </div>
                     </div>
                   </td>

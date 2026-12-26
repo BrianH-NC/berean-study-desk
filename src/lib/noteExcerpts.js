@@ -38,3 +38,16 @@ export async function listNotesForPicker(userId, limit = 50) {
   if (error) throw new Error(error.message)
   return data || []
 }
+
+// Link a passage without changing the note's body or existing relationships.
+export async function linkPassageToNote(userId, note, refs) {
+  const ref = mergeRefs(note.ref, refs)
+  if (ref === note.ref) return note
+  let query = supabase.from('entries').update({ ref, updated_at: new Date().toISOString() })
+    .eq('id', note.id).eq('user_id', userId).is('deleted_at', null)
+  query = note.updated_at ? query.eq('updated_at', note.updated_at) : query.is('updated_at', null)
+  const { data, error } = await query.select('id,ref').maybeSingle()
+  if (error) throw error
+  if (!data) throw new Error('This note changed elsewhere. Refresh connections and try again.')
+  return data
+}

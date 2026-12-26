@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { bookAboutReason, libraryForPassage, checksCitingPassage } from './passageLibrary.js'
-import { CANONICAL_BOOKS } from './entries.js'
+import { CANONICAL_BOOKS } from './bibleBookNames.js'
 
 const about = (title, bibleBook, extra = {}) => bookAboutReason({ title, ...extra }, bibleBook)
 

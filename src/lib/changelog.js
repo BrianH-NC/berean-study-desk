@@ -8,8 +8,8 @@ export const CHANGELOG = [
     date: '2026-12-25',
     title: 'Study PDFs open on iPhone, and illustrations come through',
     changes: [
-      { kind: 'fix', text: 'The Reading PDF and Booklet PDF buttons on the Studies page work again, including in Safari on iPhone.' },
-      { kind: 'fix', text: 'Imported studies now bring over their illustrations (maps, timelines, diagrams and the cover drawing) as pictures in the reader and in the PDF editions the app builds.' },
+      { kind: 'fixed', text: 'The Reading PDF and Booklet PDF buttons on the Studies page work again, including in Safari on iPhone.' },
+      { kind: 'fixed', text: 'Imported studies now bring over their illustrations (maps, timelines, diagrams and the cover drawing) as pictures in the reader and in the PDF editions the app builds.' },
       { kind: 'new', text: 'Re-read imported (on the Studies page) and Re-read PDF (on a study) read studies you already imported again from their saved Reading Edition, keeping your written answers, series, numbers and themes.' },
     ],
   },

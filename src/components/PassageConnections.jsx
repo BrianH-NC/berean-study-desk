@@ -1,11 +1,11 @@
+import { frameworkLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../App'
 import { ownedRows } from '../lib/dailyStudyData'
-import { overlaps } from '../lib/dailyStudyModel'
-import { primaryRefSegments } from '../lib/primaryText'
-import { findReferences } from '../lib/scriptureTagger'
-import { supabase } from '../lib/supabase'
+import { passageScope, passageMaterials, indexPassageMaterials, referencesOverlap, citesPassage } from '../lib/passageMatch'
+import { checksList } from '../lib/theologyCheck'
+import { linkPassageToNote } from '../lib/noteExcerpts'
 import { CANONICAL_BOOKS } from '../lib/entries'
 import { libraryForPassage, checksCitingPassage } from '../lib/passageLibrary'
 import { buildLibraryIndex, recommendedForBook, statusMap } from '../lib/readingLists'
@@ -16,34 +16,36 @@ import '../screens/Notes.css'
 import '../screens/DailyStudy.css'
 
 const COLUMNS = {
-  sermons: 'id,title,speaker,primary_ref,detected_refs',
+  sermons: 'id,title,speaker,primary_ref,primary_text,detected_refs',
   books: 'id,title,author,tags,subjects',
   prayer_requests: 'id,title,body,ref,answered_at',
   topic_links: 'id,topic_key,entity_type,entity_id,label',
   wishlist: 'id,title,author',
+  book_files: 'id,book_id,filename',
+  book_annotations: 'id,file_id,entry_id,quote,location,color',
+  book_quotations: 'id,book_id,quote,reflection,page',
 }
-const TABLES = ['entries', 'sermons', 'study_sessions', 'books', 'prayer_requests', 'topic_links', 'theology_checks', 'wishlist']
+const TABLES = ['entries', 'sermons', 'study_sessions', 'books', 'prayer_requests', 'topic_links', 'theology_checks', 'wishlist', 'book_files', 'book_annotations', 'book_quotations']
 const OWNERSHIP = { owned: 'In your library', wishlist: 'On your wishlist', maybe: 'Maybe in your library', none: 'Not in your library' }
-const CHECK_COLUMNS = 'id,kind,title,name,verdict,summary,strengths,concerns,followups,denominational_note,alternative_suggestion,alt_summary'
 const REASONS = { notes: 'Linked in your notes', title: 'Title', subject: 'Subject', tag: 'Tag' }
-// theology_checks has no user_id column (visibility is handled by RLS), so it
-// can't go through ownedRows.
+// Use the same paginated, per-account visible view as the Doctrine Check index.
 async function loadChecks() {
-  const { data, error } = await supabase.from('theology_checks').select(CHECK_COLUMNS)
-  if (error) throw error
-  return data || []
+  const rows = []
+  for (let offset = 0; ; offset += 200) {
+    const { data } = await checksList(false, offset)
+    rows.push(...(data || []))
+    if (!data || data.length < 200) return rows
+  }
 }
 const loadTable = (t, userId) => (t === 'theology_checks' ? loadChecks() : ownedRows(t, userId, COLUMNS[t] || '*'))
-
-const mentions = (texts, passage) => texts.some((text) => findReferences(text || '').some((r) => overlaps(r, passage)))
-const excerpt = (text, max = 110) => (text.length > max ? `${text.slice(0, max).trim()}…` : text)
+const excerpt = (text = '', max = 110) => (String(text || '').length > max ? `${text.slice(0, max).trim()}…` : text || 'Untitled')
 // Topic keys look like "system:grace" or a bare id; show something readable.
 const topicName = (key) => {
   const name = String(key).replace(/^system:/, '').replace(/[-_]+/g, ' ')
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-export function usePassageConnections(userId, book, chapter, verseRange) {
+export function usePassageConnections(userId, book, chapter, verseRange, selectedVerses = []) {
   const [data, setData] = useState({}), [errors, setErrors] = useState([]), [loading, setLoading] = useState(true), [retry, setRetry] = useState(0)
   useEffect(() => {
     let active = true
@@ -64,37 +66,30 @@ export function usePassageConnections(userId, book, chapter, verseRange) {
     return () => { active = false }
   }, [book])
 
-  const parsedNotes = useMemo(() => (data.entries || []).map((note) => ({ note, refs: findReferences(note.ref || '') })), [data.entries])
+  const materialIndex = useMemo(() => indexPassageMaterials(data), [data])
+  const selectionKey = [...selectedVerses].sort((a,b) => a-b).join(',')
   const start = verseRange?.start, end = verseRange?.end
-  // Scanning every note/quotation body for citations is the costly part, so
-  // it only reruns when the loaded data or the passage actually changes.
   const derived = useMemo(() => {
-    const passage = { book, chapter, verseStart: start, verseEnd: end }
-    const isQuotation = (n) => n.note_type === 'quotation'
-    const notes = parsedNotes.filter((n) => !isQuotation(n.note) && n.refs.some((r) => overlaps(r, passage))).map((n) => n.note)
-    const noteIds = new Set(notes.map((n) => n.id))
-    // Notes whose Scripture field is something else but whose text cites the passage.
-    const mentionedNotes = (data.entries || []).filter((n) => !isQuotation(n) && !noteIds.has(n.id) && mentions([n.body, n.title], passage))
-    const sermons = (data.sermons || []).filter((s) => [...primaryRefSegments(s.primary_ref), ...(s.detected_refs || [])].some((r) => overlaps(r, passage)))
-    const sessions = (data.study_sessions || []).filter((s) => overlaps({ ...s.state, verseStart: s.state?.verseRange?.start, verseEnd: s.state?.verseRange?.end }, passage))
-    const linkedBooks = new Set(notes.map((n) => n.shelf_book_id).filter(Boolean))
+    const scope = passageScope(book, chapter, { start, end }, selectionKey ? selectionKey.split(',').map(Number) : [])
+    const material = passageMaterials(data, scope, materialIndex)
+    const isQuotation = n => n.note_type === 'quotation'
+    const notes = material.filed.filter(n => !isQuotation(n))
+    const mentionedNotes = material.mentioned.filter(n => !isQuotation(n))
+    const sessions = (data.study_sessions || []).filter(s => referencesOverlap([{ ...s.state, verseStart: s.state?.verseRange?.start, verseEnd: s.state?.verseRange?.end }], scope))
+    const linkedBooks = new Set([...material.matchedNotes.map(n => n.shelf_book_id), ...material.highlights.map(a => a.file.book_id), ...material.quotations.map(q => q.book_id)].filter(Boolean))
     const library = libraryForPassage(data.books || [], book, CANONICAL_BOOKS, linkedBooks)
-    const books = library.direct
-    const checks = checksCitingPassage(data.theology_checks || [], passage)
-    const prayers = (data.prayer_requests || []).filter((p) => mentions([p.ref, p.body, p.title], passage))
-    const booksById = new Map((data.books || []).map((b) => [b.id, b]))
-    // Quotation notes that cite the passage, in their Scripture field or their text.
-    const quotations = parsedNotes.filter((n) => isQuotation(n.note) && (n.refs.some((r) => overlaps(r, passage)) || mentions([n.note.body, n.note.title], passage)))
-      .map(({ note }) => ({ id: note.id, quote: note.title, page: note.page, bookTitle: booksById.get(note.shelf_book_id)?.title }))
-    const topics = [...new Set((data.topic_links || []).filter((l) => l.entity_type === 'scripture' && mentions([l.entity_id], passage)).map((l) => l.topic_key))]
+    const checks = checksCitingPassage(data.theology_checks || [], scope, material.checkIds)
+    const prayers = (data.prayer_requests || []).filter(p => citesPassage(p.ref, scope, true) || [p.body, p.title].some(t => citesPassage(t, scope)))
+    const booksById = new Map((data.books || []).map(b => [b.id, b]))
+    const quotations = material.matchedNotes.filter(isQuotation).map(note => ({ id: note.id, quote: note.title || note.body, page: note.page, bookTitle: booksById.get(note.shelf_book_id)?.title }))
+    const topics = [...new Set((data.topic_links || []).filter(l => l.entity_type === 'scripture' && citesPassage(l.entity_id, scope, true)).map(l => l.topic_key))]
     const statuses = statusMap(reading, buildLibraryIndex(data.books || [], data.wishlist || []))
     const picks = recommendedForBook(reading, book, statuses)
-    const withStatus = (rows) => rows.map((r) => ({ ...r, ownership: statuses.get(r.id)?.status || 'none' }))
-    const recommended = { direct: withStatus(picks.direct), group: withStatus(picks.group) }
-    return { notes, mentionedNotes, sermons, sessions, books, broaderBooks: library.broader, testament: library.testament, checks, prayers, quotations, topics, recommended }
-  }, [data, parsedNotes, reading, book, chapter, start, end])
-  const notesAtVerse = (verse) => parsedNotes.filter((n) => n.refs.some((r) => r.verseStart && overlaps(r, { book, chapter, verseStart: verse, verseEnd: verse }))).map((n) => n.note)
-  return { ...derived, allBooks: data.books || [], notesAtVerse, loading, errors, reload: () => { setLoading(true); setRetry((n) => n + 1) } }
+    const withStatus = rows => rows.map(r => ({ ...r, ownership: statuses.get(r.id)?.status || 'none' }))
+    return { notes, mentionedNotes, sermons: material.sermons, highlights: material.highlights, bookQuotations: material.quotations, sessions, books: library.direct, broaderBooks: library.broader, testament: library.testament, checks, prayers, quotations, topics, recommended: { direct: withStatus(picks.direct), group: withStatus(picks.group) } }
+  }, [data, materialIndex, reading, book, chapter, start, end, selectionKey])
+  const notesAtVerse = verse => materialIndex.notes.filter(n => referencesOverlap(n.filed.filter(r=>r.verseStart != null), [{ book, chapter, verseStart: verse, verseEnd: verse }])).map(n => n.note)
+  return { ...derived, allBooks: data.books || [], allNotes: data.entries || [], allChecks: data.theology_checks || [], notesAtVerse, loading, errors, reload: () => { setLoading(true); setRetry((n) => n + 1) } }
 }
 
 function RecommendedList({ rows }) {
@@ -113,26 +108,34 @@ function RecommendedList({ rows }) {
 // only: 'notes' (your notes, prayers, topics, layouts) or 'library' (books,
 // quotations, Doctrine Checks, reading lists) for the Bible study panel tabs;
 // left out, everything shows, as under a layout or sermon.
-export default function PassageConnections({ connections, passageRef, onOpen, only }) {
-  const { notes, mentionedNotes, sermons, sessions, books, broaderBooks = [], testament, checks = [], prayers, quotations, topics, recommended = { direct: [], group: [] }, loading, errors, reload } = connections
+export default function PassageConnections({ connections, passageRef, onOpen, only, sessionNoteId, book, onBrowseSermons }) {
+  const user = useAuth()
+  const [pick, setPick] = useState(''), [busy, setBusy] = useState(false), [status, setStatus] = useState('')
+  async function linkNote() {
+    const note = connections.allNotes.find(n => n.id === pick)
+    if (!note) return
+    setBusy(true); setStatus('')
+    try { await linkPassageToNote(user.id, note, passageRef.split(';').map(r => r.trim())); setStatus('Passage linked to note.'); setPick(''); connections.reload() } catch(e) { setStatus(e.message) } finally { setBusy(false) }
+  }
+  const { notes, mentionedNotes, sermons, highlights = [], bookQuotations = [], sessions, books, broaderBooks = [], testament, checks = [], prayers, quotations, topics, recommended = { direct: [], group: [] }, loading, errors, reload } = connections
   const show = kind => !only || only === kind
-  const counts = { notes: notes.length + mentionedNotes.length + prayers.length + topics.length + sessions.length, library: books.length + quotations.length + checks.length, sermons: sermons.length }
+  const counts = { notes: notes.length + mentionedNotes.length + prayers.length + topics.length + sessions.length, library: books.length + quotations.length + checks.length + highlights.length + bookQuotations.length, sermons: sermons.length }
   const total = only ? counts[only] : counts.notes + counts.library + counts.sermons
-  const bibleBook = passageRef.replace(/\s+\d.*$/, '')
+  const bibleBook = book || passageRef.replace(/\s+\d.*$/, '')
   return (
     <section className="card passage-connections">
       <header>
-        <h2>{only === 'library' ? `Books and quotations for ${passageRef}` : only === 'notes' ? `Your notes on ${passageRef}` : `Connected to ${passageRef}`}</h2>
+        <h2>{only === 'library' ? `Books and quotations for ${passageRef}` : only === 'notes' ? `Your notes on ${passageRef}` : only === 'sermons' ? `Saved sermons on ${passageRef}` : `Connected to ${passageRef}`}</h2>
         <button className="btn btn-ghost" onClick={reload}>Refresh connections</button>
       </header>
       {loading ? <p role="status">Finding your passage material…</p> : (
         <>
           {errors.length > 0 && <p role="alert">Some material could not load ({errors.join(', ')}). <button onClick={reload}>Retry</button></p>}
-          <p className="bible-muted">{total ? `${total} item${total === 1 ? '' : 's'} across your study connect to this passage.` : only === 'library' ? 'Nothing in your library cites this passage yet.' : 'Nothing in your study connects to this passage yet.'}</p>
+          <p className="bible-muted">{total ? `${total} item${total === 1 ? '' : 's'} across your study connect to this passage or Bible book.` : only === 'library' ? 'No connected library material yet.' : 'Nothing in your study connects to this passage yet.'}</p>
           <div className="passage-connection-grid">
             {show('notes') && <section>
               <h3>Notes ({notes.length + mentionedNotes.length})</h3>
-              {notes.length > 0 && <ul>{notes.map((n) => <li key={n.id}><button onClick={() => onOpen(n)}>{n.title || 'Untitled note'}</button><small className="block">{n.ref}</small></li>)}</ul>}
+              {notes.length > 0 && <ul>{notes.map((n) => <li key={n.id}><button onClick={() => onOpen(n)}>{n.title || 'Untitled note'}</button><small className="block">{[n.ref,connections.allBooks.find(b=>b.id===n.shelf_book_id)?.title,n.page?'p. '+n.page:null].filter(Boolean).join(' · ')}</small></li>)}</ul>}
               {mentionedNotes.length > 0 && (
                 <>
                   <p className="bible-muted">Cited in the text of:</p>
@@ -141,14 +144,22 @@ export default function PassageConnections({ connections, passageRef, onOpen, on
               )}
               {!notes.length && !mentionedNotes.length && <p>No linked notes.</p>}
               <Link to="/notebook/new" state={{ ref: passageRef, note_type: 'scripture' }}>Add a passage note →</Link>
+              <div className="field mt-3"><label htmlFor="passage-note-picker">Link this passage to an existing note</label><select id="passage-note-picker" className="input" value={pick} onChange={e=>{setPick(e.target.value);setStatus('')}}><option value="">Choose a note…</option>{connections.allNotes.filter(n=>n.id!==sessionNoteId).map(n=><option key={n.id} value={n.id}>{n.title||'Untitled note'}{n.ref?' · '+n.ref:''}</option>)}</select><button type="button" className="btn btn-secondary" disabled={!pick||busy} onClick={linkNote}>{busy?'Linking…':'Link passage'}</button>{status&&<p role="status">{status}</p>}</div>
             </section>}
-            {!only && <section>
+            {show('sermons') && <section>
               <h3>Sermons ({sermons.length})</h3>
-              {sermons.length ? <ul>{sermons.map((s) => <li key={s.id}><Link to={`/sermons/${s.id}`}>{s.title || 'Untitled sermon'}</Link><small className="block">{s.speaker}</small></li>)}</ul> : <p>No sermons reference this passage.</p>}
+              {sermons.length ? <ul>{sermons.map((s) => <li key={s.id}><Link to={`/sermons/${s.id}`}>{s.title || 'Untitled sermon'}</Link><small className="block">{s.speaker}</small><Link className="card-meta" to="/notebook/new" state={{ref:passageRef,sermon_id:s.id,title:'Notes on '+(s.title||'sermon')}}>Add linked note</Link></li>)}</ul> : <p>No saved sermons reference this passage.</p>}{onBrowseSermons&&<button className="btn btn-ghost" onClick={onBrowseSermons}>Browse indexed sermons →</button>}
             </section>}
             {show('notes') && <section>
               <h3>Prayers ({prayers.length})</h3>
               {prayers.length ? <ul>{prayers.map((p) => <li key={p.id}><Link to="/prayer">{p.title}</Link>{p.answered_at && <small className="block">Answered</small>}</li>)}</ul> : <p>No prayer requests cite this passage.</p>}
+            </section>}
+            {show('library') && <section>
+              <h3>Book highlights and passage notes ({highlights.length + bookQuotations.length})</h3>
+              {highlights.length || bookQuotations.length ? <ul>
+                {highlights.map(h => <li key={h.id}><Link to={`/reading/${h.file.book_id}?file=${h.file.id}&annotation=${h.id}`}>{excerpt(h.quote)}</Link><small className="block">{h.book?.title || h.file.filename}{h.location?.page ? `, p. ${h.location.page}` : ''}</small>{h.entry_id && connections.allNotes.some(n=>n.id===h.entry_id) ? <Link to={`/notebook/${h.entry_id}`}>Open passage note</Link> : <Link to="/notebook/new" state={{ref:passageRef,shelf_book_id:h.file.book_id,title:`Notes on ${h.book?.title || h.file.filename}`,body:h.quote,page:h.location?.page ? String(h.location.page) : null}}>Create linked note</Link>}</li>)}
+                {bookQuotations.map(q => <li key={q.id}><Link to={`/shelf/${q.book_id}?tab=notes`}>{excerpt(q.quote)}</Link><small className="block">{q.book?.title}{q.page ? `, p. ${q.page}` : ''}</small><Link to="/notebook/new" state={{ref:passageRef,shelf_book_id:q.book_id,note_type:'quotation',title:excerpt(q.quote),body:[q.quote,q.reflection].filter(Boolean).join('\n\n'),page:q.page}}>Create linked note</Link></li>)}
+              </ul> : <p>No saved highlights or book passage notes cite this passage.</p>}
             </section>}
             {show('library') && <section>
               <h3>Quotations ({quotations.length})</h3>
@@ -189,7 +200,7 @@ export default function PassageConnections({ connections, passageRef, onOpen, on
             </section>}
             {show('library') && <section>
               <h3>Doctrine Checks ({checks.length})</h3>
-              {checks.length ? <ul>{checks.map((c) => <li key={c.id}><Link to={`/checks/${c.id}`}>{c.title || c.name || 'Untitled check'}</Link><small className="block"><span className={`tag ${verdictClass(c.verdict)}`}>{c.verdict || 'Unable to Assess'}</span></small></li>)}</ul> : <p>No Doctrine Check cites this passage.</p>}
+              {checks.length ? <ul>{checks.map((c) => <li key={c.id}><Link to={`/checks/${c.id}`}>{c.title || c.name || 'Untitled check'}</Link><small className="block"><span className={`tag ${verdictClass(c.verdict)}`}>{c.verdict || 'Unable to Assess'}</span> · {frameworkLabel(c)}</small><Link className="card-meta" to="/notebook/new" state={{ref:passageRef,doctrine_check_id:c.id,note_type:'doctrine_check',title:'Notes on '+(c.title||c.name)}}>Add linked note</Link></li>)}</ul> : <p>No visible Doctrine Check cites this passage or is linked through a matching note.</p>}
             </section>}
           </div>
         </>

@@ -22,3 +22,10 @@
 .packet-dialog { width: min(1100px, 96vw); }
 .packet-dialog > header { margin-bottom: .5rem; }
 .book-plan-entry{display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid var(--bsd-border);border-radius:6px;background:var(--bsd-surface-2)}.book-plan-entry p{margin:0;font:13px/1.5 Inter,sans-serif}.book-plan-entry .btn{align-self:flex-start;display:inline-flex;align-items:center;gap:6px}
+
+/* Connections also live in the narrower Bible Study panel. */
+.passage-connection-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.passage-connections header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.passage-connections .field select{max-width:100%;min-width:0}
+.passage-connection-grid li{overflow-wrap:anywhere}
+.passage-connection-grid li>a{display:block}

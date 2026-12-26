@@ -7,7 +7,7 @@ import ReaderWorkspace from './ReaderWorkspace'
 const PdfBookReader = lazy(() => import('./PdfBookReader'))
 const EpubBookReader = lazy(() => import('./EpubBookReader'))
 
-function ReaderSession({ file, userId, onNoteCreated }) {
+function ReaderSession({ file, userId, onNoteCreated, requestedAnnotation }) {
   const [loaded, setLoaded] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
@@ -68,14 +68,14 @@ function ReaderSession({ file, userId, onNoteCreated }) {
   if (error) return <div role="alert"><p>{error}</p><button className="btn btn-secondary" onClick={() => setAttempt(n => n + 1)}>Retry</button></div>
   if (!loaded) return <p role="status">Loading your book and saved place…</p>
   const Viewer = file.format === 'pdf' ? PdfBookReader : EpubBookReader
-  return <ReaderWorkspace file={file} userId={userId} onNoteCreated={onNoteCreated}>{({ annotationJump, ...viewerProps }) => <>
+  return <ReaderWorkspace file={file} userId={userId} requestedAnnotation={requestedAnnotation} onNoteCreated={onNoteCreated}>{({ annotationJump, ...viewerProps }) => <>
     <Suspense fallback={<p role="status">Preparing reader…</p>}><Viewer {...loaded} {...viewerProps} jump={[annotationJump, jump].filter(Boolean).sort((a, b) => b.token - a.token)[0]} onLocation={onLocation}/></Suspense>
     <div className="digital-toolbar digital-progress"><button className="btn btn-secondary" disabled={!location || bookmarkBusy} onClick={bookmark}>{bookmarkBusy ? 'Saving…' : 'Bookmark this place'}</button><span role="status">{saveStatus}</span>{saveError && <span role="alert">{saveError} <button className="btn btn-ghost" onClick={() => onLocation(location)}>Retry saving</button></span>}</div>
     {!!bookmarks.length && <details className="digital-bookmarks"><summary>Bookmarks ({bookmarks.length})</summary><ul>{bookmarks.map(row => <li key={row.id}><button className="btn btn-ghost" onClick={() => { const target = normalizeReaderLocation(file.format, row.location); if (target) setJump({ location: target, token: Date.now() }) }}>{row.label}</button><button className="btn btn-ghost" aria-label={`Remove ${row.label}`} onClick={() => deleteBookmark(row)}>Remove</button></li>)}</ul></details>}
   </>}</ReaderWorkspace>
 }
 
-export default function DigitalBookReader({ bookId, userId, onNoteCreated }) {
+export default function DigitalBookReader({ bookId, userId, onNoteCreated, requestedFile, requestedAnnotation }) {
   const [files, setFiles] = useState(null)
   const [selected, setSelected] = useState('')
   const [error, setError] = useState('')
@@ -85,10 +85,10 @@ export default function DigitalBookReader({ bookId, userId, onNoteCreated }) {
   useEffect(() => {
     let active = true
     setError('')
-    listBookFiles(bookId).then(rows => { if (active) { setFiles(rows); setSelected(rows[0]?.id || '') } })
+    listBookFiles(bookId).then(rows => { if (active) { setFiles(rows); setSelected(rows.some(f => f.id === requestedFile) ? requestedFile : rows[0]?.id || '') } })
       .catch(err => { if (active) setError(`Unable to load book files: ${err.message}`) })
     return () => { active = false }
-  }, [bookId, attempt])
+  }, [bookId, attempt, requestedFile])
   async function upload(event) {
     const file = event.target.files?.[0]
     event.target.value = ''
@@ -111,7 +111,7 @@ export default function DigitalBookReader({ bookId, userId, onNoteCreated }) {
     <div className="digital-reader-heading"><div><h2>Read your book</h2><p>Upload a PDF or EPUB you own or have permission to use. Files are private to your account. Up to 50 MB per file.</p></div><button className="btn btn-primary" disabled={busy || !files} onClick={() => input.current.click()}>{busy ? 'Working…' : 'Upload PDF or EPUB'}</button><input ref={input} type="file" accept=".pdf,.epub,application/pdf,application/epub+zip" hidden onChange={upload}/></div>
     {error ? <div role="alert"><p>{error}</p><button className="btn btn-secondary" onClick={() => setAttempt(n => n + 1)}>Retry</button></div> : files === null ? <p role="status">Loading book files…</p> : !files.length ? <p>Add a digital copy to read here. Your reading notes are below.</p> : <>
       <div className="digital-toolbar"><label>Book file <select aria-label="Book file" value={selected} disabled={busy} onChange={event => setSelected(event.target.value)}>{files.map(item => <option key={item.id} value={item.id}>{item.filename}</option>)}</select></label><button className="btn btn-ghost" disabled={busy} onClick={remove}>Remove file</button></div>
-      {file && <ReaderSession key={file.id} file={file} userId={userId} onNoteCreated={onNoteCreated}/>}
+      {file && <ReaderSession key={file.id} file={file} requestedAnnotation={selected===requestedFile ? requestedAnnotation : null} userId={userId} onNoteCreated={onNoteCreated}/>}
     </>}
   </Shell>
 }

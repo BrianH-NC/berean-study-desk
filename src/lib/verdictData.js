@@ -9,7 +9,7 @@ export async function loadVerdictRules(userId) {
 
 // Latest Doctrine Check per ISBN.
 export async function loadChecksByIsbn() {
-  const { data, error } = await supabase.from('theology_checks').select('id, isbn, verdict, created_at').eq('kind', 'book').not('isbn', 'is', null).order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('theology_checks').select('id, isbn, verdict, created_at, assessment_provisional:assessment_details->>provisional').eq('kind', 'book').not('isbn', 'is', null).order('created_at', { ascending: false })
   if (error) throw error
   const map = {}
   for (const c of data || []) if (c.isbn && !map[c.isbn]) map[c.isbn] = c

@@ -1,4 +1,8 @@
-## Passage connections and evidence-aware Doctrine Check — 2026-12-26 (review branch, not deployed)
+## Doctrine Check levels — 2026-12-26 (1.36.0)
+
+See [DOCTRINE_ASSESSMENT_MODES.md](DOCTRINE_ASSESSMENT_MODES.md). Quick Check is default; optional Research Check retrieves actual provider citations and Textual Analysis uses supplied excerpts. Existing reports are unchanged. The v2 contract keeps old clients compatible during deployment. No new migration or OAuth changes.
+
+## Passage connections and evidence-aware Doctrine Check — 2026-12-26 (deployed in PR #20; version recorded in 1.36.0)
 
 See [PASSAGE_DOCTRINE_WORKSPACE.md](PASSAGE_DOCTRINE_WORKSPACE.md) for the implementation, versioned assessment/evidence contract, local validation, and required rollout. The historic BFM2000 verdict is never rewritten. Apply the additive migration, deploy the updated function (including its shared modules), and then release the frontend only when Brian authorizes deployment.
 

@@ -1,3 +1,4 @@
+import { assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { Link } from 'react-router-dom'
 import { Minus, ShieldCheck, ShieldAlert, ShieldQuestion } from 'lucide-react'
 import { verdictClass } from '../lib/verdict'
@@ -10,7 +11,7 @@ export default function AssessmentBadge({ assessment, title, unassessedTo, state
     </Link>
   }
   const style = verdictClass(assessment?.verdict)
-  const label = assessment ? assessment.verdict || 'Insufficient evidence' : 'Not Assessed'
+  const label = assessment ? assessmentVerdictLabel(assessment) : 'Not Assessed'
   return <Link to={assessment ? `/checks/${assessment.id}` : unassessedTo} state={state}
     className={`tag assessment-badge ${verdictClass(assessment?.verdict)}`}
     aria-label={assessment ? `Open assessment for ${title}: ${label}` : `Run Doctrine Check for ${title}`}>

@@ -4,6 +4,18 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.36.0',
+    date: '2026-12-26',
+    title: 'Doctrine Check for the bookstore, and passage-centered Bible Study',
+    changes: [
+      { kind: 'new', text: 'Quick Check is the default for ISBN scans, books, authors and bulk assessments. It gives a preliminary AI verdict without requiring you to own the book or paste an excerpt.' },
+      { kind: 'new', text: 'Research Check searches public sources with citations actually returned by the search; Textual Analysis matches quotations against excerpts you supply. A new assessment preserves the previous report and linked notes.' },
+      { kind: 'improved', text: 'Core evangelical beliefs form the assessment standard. The Baptist perspective, baptism and church polity are separate distinctives; Baptist Faith & Message and other confessional comparisons are optional. Historical reports retain their original framework.' },
+      { kind: 'new', text: 'Bible Study brings Notebook entries, book highlights, passage notes, sermons and Doctrine Checks into a passage-centered Connections tab, with accurate reference overlap and links to your material.' },
+      { kind: 'fixed', text: 'The app version and What’s New now reflect these releases.' },
+    ],
+  },
+  {
     version: '1.35.1',
     date: '2026-12-25',
     title: 'Study PDFs open on iPhone, and illustrations come through',

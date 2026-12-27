@@ -5,7 +5,7 @@
 // provider keys server-side. New assessments use a versioned evidence contract.
 
 import { authHeaders } from './functionAuth'
-import { FRAMEWORK } from '../../supabase/functions/_shared/doctrineFramework.js'
+import { FRAMEWORK, ASSESSMENT_VERSION } from '../../supabase/functions/_shared/doctrineFramework.js'
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL
 const FUNCTIONS_BASE = SUPABASE_URL + '/functions/v1'
@@ -25,8 +25,8 @@ async function callFunction(name, body) {
 
 // subject: { kind: 'book', title, authors, description, isbn } | { kind: 'person', name }
 async function evidenceAssessment(body) {
-  const result = await callFunction('theology-check', { ...body, framework: FRAMEWORK })
-  if (result.details?.framework !== FRAMEWORK || !Array.isArray(result.details.findings)) {
+  const result = await callFunction('theology-check', { ...body, framework: FRAMEWORK, assessmentVersion: ASSESSMENT_VERSION, mode: body.mode || 'quick' })
+  if (result.details?.framework !== FRAMEWORK || result.details.assessmentVersion !== ASSESSMENT_VERSION || result.details.requestedMode !== (body.mode || 'quick') || !Array.isArray(result.details.findings)) {
     throw new Error('The evidence-based Doctrine Check function is not available yet. No assessment was saved.')
   }
   return result
@@ -35,8 +35,8 @@ export function assessSubject(subject) {
   return evidenceAssessment({ ...subject, action: 'assess' })
 }
 
-export function compareConfession(subject, confessionName, wideScope, evidence) {
-  return evidenceAssessment({ ...subject, action: 'compareConfession', confessionName, wideScope, evidence })
+export function compareConfession(subject, confessionName, wideScope, evidence, mode = 'quick') {
+  return evidenceAssessment({ ...subject, action: 'compareConfession', confessionName, wideScope, evidence, mode })
 }
 
 export async function askFollowup(checkContext, question) {
@@ -105,5 +105,5 @@ export async function runBookCheck(book) {
     ...mapAssessmentToRow(assessment),
   }
   await checksInsert(row)
-  return { id, isbn: book.isbn, verdict: row.verdict, created_at: row.created_at }
+  return { id, isbn: book.isbn, verdict: row.verdict, assessment_details: row.assessment_details, created_at: row.created_at }
 }

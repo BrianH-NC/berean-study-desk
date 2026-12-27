@@ -1,4 +1,4 @@
-import { frameworkLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
+import { frameworkLabel, assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../App'
@@ -200,7 +200,7 @@ export default function PassageConnections({ connections, passageRef, onOpen, on
             </section>}
             {show('library') && <section>
               <h3>Doctrine Checks ({checks.length})</h3>
-              {checks.length ? <ul>{checks.map((c) => <li key={c.id}><Link to={`/checks/${c.id}`}>{c.title || c.name || 'Untitled check'}</Link><small className="block"><span className={`tag ${verdictClass(c.verdict)}`}>{c.verdict || 'Unable to Assess'}</span> · {frameworkLabel(c)}</small><Link className="card-meta" to="/notebook/new" state={{ref:passageRef,doctrine_check_id:c.id,note_type:'doctrine_check',title:'Notes on '+(c.title||c.name)}}>Add linked note</Link></li>)}</ul> : <p>No visible Doctrine Check cites this passage or is linked through a matching note.</p>}
+              {checks.length ? <ul>{checks.map((c) => <li key={c.id}><Link to={`/checks/${c.id}`}>{c.title || c.name || 'Untitled check'}</Link><small className="block"><span className={`tag ${verdictClass(c.verdict)}`}>{assessmentVerdictLabel(c)}</span> · {frameworkLabel(c)}</small><Link className="card-meta" to="/notebook/new" state={{ref:passageRef,doctrine_check_id:c.id,note_type:'doctrine_check',title:'Notes on '+(c.title||c.name)}}>Add linked note</Link></li>)}</ul> : <p>No visible Doctrine Check cites this passage or is linked through a matching note.</p>}
             </section>}
           </div>
         </>

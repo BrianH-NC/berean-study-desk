@@ -2,14 +2,15 @@ import AccountLink from './AccountLink'
 import CommandPalette from './CommandPalette'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Languages, Brain, Users, Headphones, BookMarked } from 'lucide-react'
+import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Languages, Brain, Users, Headphones, BookMarked, NotebookTabs } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { APP_VERSION, hasUnseenUpdate } from '../lib/changelog'
 
-// Six destinations, ordered by the day: read, write, listen, then the library and the store.
+// Primary destinations, ordered by the day: read, write, listen, then the library and the store.
 export const DESTINATIONS = [
   { to: '/', label: 'Today', icon: CalendarCheck, end: true },
   { to: '/bible', label: 'Bible', icon: BookOpen },
+  { to: '/study-sessions', label: 'Study Sessions', icon: NotebookTabs },
   { to: '/notebook', label: 'Notes', icon: NotebookPen },
   { to: '/sermons', label: 'Sermons', icon: Mic },
   { to: '/shelf', label: 'Library', icon: LibraryBig },
@@ -64,7 +65,8 @@ export default function Sidebar({ user }) {
   const expanded = railExpanded === true
   const collapsed = railExpanded === false
   const [menuOpen, setMenuOpen] = useState(false)
-  const moreActive = [...MORE, ...ACCOUNT, DESTINATIONS[3], DESTINATIONS[4]].some(item => item.to !== '/' && pathname.startsWith(item.to))
+  const mobileMore = [...['/study-sessions', '/sermons', '/shelf'].map(to => destinations.find(item => item.to === to)), ...MORE]
+  const moreActive = [...mobileMore, ...ACCOUNT].some(item => pathname === item.to || pathname.startsWith(item.to + '/'))
   const moreRouteOpen = MORE.slice(3).some(item => pathname.startsWith(item.to))
   const [paletteOpen, setPaletteOpen] = useState(false)
 
@@ -119,7 +121,7 @@ export default function Sidebar({ user }) {
     <dialog ref={dialog} className="nav-sheet" aria-labelledby="navigation-title" onClose={restoreFocus}>
       <div className="flex items-center justify-between gap-4 mb-4"><h2 id="navigation-title" className="text-xl mb-0">More</h2><button type="button" className="btn btn-icon" aria-label="Close navigation" onClick={closeMenu}><X size={22} /></button></div>
       <nav aria-label="More destinations" className="flex flex-col gap-1">
-        {[destinations[3], destinations[4], ...MORE].map(item => <NavigationLink key={item.to} item={item} onClick={closeMenu} />)}
+        {mobileMore.map(item => <NavigationLink key={item.to} item={item} onClick={closeMenu} />)}
         <hr className="nav-sheet-rule" />
         {account.map(item => <NavigationLink key={item.to} item={item} onClick={closeMenu} />)}
       </nav>

@@ -207,3 +207,9 @@
   .bible-desk .bible-selection > strong { flex-basis:100%; margin:0; padding:0 8px 2px; font-size:12px; }
   .bible-desk .bible-selection > .btn { flex:1 1 0; min-width:40px; }
 }
+
+/* Dedicated study-session actions stay outside the crowded sticky reading bar. */
+.bible-session-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px }
+.bible-session-actions { display:flex; flex-wrap:wrap; gap:8px }
+.bible-session-actions .btn { min-height:44px; gap:6px; white-space:normal }
+@media(max-width:767px) { .bible-session-heading { margin-bottom:10px } .bible-session-actions { width:100% } .bible-session-actions .btn { flex:1 1 auto; justify-content:center; font-size:13px } }

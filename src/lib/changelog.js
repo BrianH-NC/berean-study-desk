@@ -4,6 +4,17 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.37.0',
+    date: '2026-12-27',
+    title: 'Study Sessions are back on the Study Desk',
+    changes: [
+      { kind: 'new', text: 'Study Sessions is a main navigation destination on desktop and at the top of More on phones, with your existing sessions preserved.' },
+      { kind: 'new', text: 'Find, resume, rename, archive and restore sessions in the dedicated workspace. Recent activity brings the last-used session to the top.' },
+      { kind: 'improved', text: 'Start or open a session directly from Bible Study, without opening the View menu. Your saved layouts are still your study sessions.' },
+      { kind: 'new', text: 'Continue studying on Today opens your most recently used active session in one tap.' },
+    ],
+  },
+  {
     version: '1.36.1',
     date: '2026-12-27',
     title: 'More cover drawings come through',

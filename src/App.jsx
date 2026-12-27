@@ -2,6 +2,7 @@ import { takeDestination } from './lib/signInDestination'
 import AccountLink from './components/AccountLink'
 const WordStudyPage = lazy(() => import('./screens/WordStudyPage'))
 const StudyReview = lazy(() => import('./screens/StudyReview'))
+const StudySessions = lazy(() => import('./screens/StudySessions'))
 const WhatsNew = lazy(() => import('./screens/WhatsNew'))
 import { createContext, useContext, useEffect, useState, lazy, Suspense } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
@@ -101,7 +102,7 @@ function ProtectedLayout() {
           <Route path="/reading-plans" element={<ReadingPlans />} />
           <Route path="/prayer" element={<PrayerJournal />} />
           <Route path="/quotations" element={<Navigate to="/notebook?type=quotation" replace />} />
-          <Route path="/study-sessions" element={<Navigate to="/bible?layouts=1" replace />} />
+          <Route path="/study-sessions" element={<StudySessions />} />
           <Route path="/study-tools" element={<StudyToolsRedirect />} />
           <Route path="/word-study" element={<WordStudyPage />} />
           <Route path="/review" element={<StudyReview />} />

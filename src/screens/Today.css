@@ -66,3 +66,7 @@
 .today-review > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 .today-review strong { font: 600 16px/22px Literata, serif; }
 .today-review:hover, .today-review:focus-visible { border-color: var(--bsd-forest); }
+.today-study-session .today-tile { margin-top:10px; min-width:0 }
+.today-study-session .today-tile > span:nth-child(2) { flex:1; min-width:0; overflow-wrap:anywhere }
+.today-study-session .today-tile > svg { flex:none }
+.today-study-session .today-tile > span:nth-child(2) { display:flex; flex-direction:column; gap:2px }

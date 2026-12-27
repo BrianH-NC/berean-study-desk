@@ -1,17 +1,22 @@
+import { atlasContextUrl } from '../lib/atlasModel'
 import { Fragment,createContext,useCallback,useContext,useEffect,useMemo,useRef,useState } from 'react'
 import { ArrowLeft,BookOpen,ChevronLeft,ChevronRight,ExternalLink,X } from 'lucide-react'
 import { studyInlineTokens,studyFootnotes,findFootnotes,scriptureSize,pageHeading,biblePageUrl } from '../lib/studyReferences'
 import { fetchStudyChapter,selectStudyVerses } from '../lib/studyScripture'
 import { TRANSLATIONS } from '../lib/translationCatalog'
 import { orderedTranslations } from '../lib/preferences'
+import { passageCapture,footnoteCapture,studySource } from '../lib/studyCaptureModel'
+import { canonicalIndex } from '../lib/bibleBookNames'
+import { verseCount } from '../lib/verseCounts'
+import StudyCaptureActions from './StudyCaptureActions'
 
 const ReferencesContext=createContext(null)
 const SectionContext=createContext(null)
-export function StudyReferenceScope({sectionId,children}){
-  return <SectionContext.Provider value={sectionId}>{children}</SectionContext.Provider>
+export function StudyReferenceScope({sectionId,initialBook=null,children}){
+  return <SectionContext.Provider value={{sectionId,initialBook}}>{children}</SectionContext.Provider>
 }
 
-export function StudyReferenceProvider({content,preferences,studyId,children}){
+export function StudyReferenceProvider({content,preferences,studyId,userId,studyTitle,children}){
   const [stack,setStack]=useState([]),trigger=useRef(null),sequence=useRef(0)
   const footnotes=useMemo(()=>studyFootnotes(content),[content])
   const current=stack.at(-1)
@@ -36,25 +41,35 @@ export function StudyReferenceProvider({content,preferences,studyId,children}){
     })
   }
   useEffect(()=>{setStack([]);trigger.current=null},[studyId])
-  return <ReferencesContext.Provider value={context}>{children}{current&&<ReferenceDialog current={current} footnotes={footnotes} preferences={preferences} hasParent={stack.length>1} onBack={()=>setStack(old=>old.slice(0,-1))} onClose={close} onExpand={()=>setStack(old=>old.map((entry,i)=>i===old.length-1?{...entry,expanded:true}:entry))}/>}</ReferencesContext.Provider>
+  return <ReferencesContext.Provider value={context}>{children}{current&&<ReferenceDialog current={current} footnotes={footnotes} preferences={preferences} userId={userId} source={studySource(studyId,studyTitle,current.sectionId,window.location?.origin||"https://bereanstudydesk.app")} hasParent={stack.length>1} onBack={()=>setStack(old=>old.slice(0,-1))} onClose={close} onExpand={()=>setStack(old=>old.map((entry,i)=>i===old.length-1?{...entry,expanded:true}:entry))}/>}</ReferencesContext.Provider>
 }
 
 // Inline markup stays inline: no nested paragraphs, no rewriting the source,
 // no links in text-entry fields. Existing *italic* and **bold** are retained.
 export function StudyInline({text,citations=true}){
-  const context=useContext(ReferencesContext),sectionId=useContext(SectionContext)
-  const segments=String(text??'').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)
-  function render(value){
-    return studyInlineTokens(value,{citations}).map((token,i)=>{
-      if(token.kind==='url')return <a key={i} className="sd-inline-url" href={token.href} target="_blank" rel="noopener noreferrer" title="Open source in a new tab">{token.raw}</a>
-      if(token.kind==='text'||!context)return token.raw
-      return <button key={i} type="button" className={'sd-inline-link'+(token.kind==='citation'?' sd-citation-link':'')} aria-haspopup="dialog" title={token.kind==='citation'?'View citation '+token.raw:'Read '+token.raw} onClick={e=>context.open(token,sectionId,e.currentTarget)}>{token.raw}</button>
-    })
-  }
-  return segments.map((p,i)=>p.startsWith('**')&&p.endsWith('**')&&p.length>4?<strong key={i}>{render(p.slice(2,-2))}</strong>:p.startsWith('*')&&p.endsWith('*')&&p.length>2?<em key={i}>{render(p.slice(1,-1))}</em>:<Fragment key={i}>{render(p)}</Fragment>)
+  const context=useContext(ReferencesContext),scope=useContext(SectionContext)
+  // Parse the continuous plain text first, so formatting never interrupts
+  // context or hides the parentheses surrounding an abbreviated citation.
+  let value='',cursor=0
+  const spans=String(text??'').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g).map(part=>{
+    const mark=part.startsWith('**')&&part.endsWith('**')&&part.length>4?'strong':part.startsWith('*')&&part.endsWith('*')&&part.length>2?'em':null
+    const raw=mark?part.slice(mark==='strong'?2:1,mark==='strong'?-2:-1):part
+    const start=value.length;value+=raw;return {start,end:value.length,mark}
+  })
+  const wrap=(mark,child,key)=>mark==='strong'?<strong key={key}>{child}</strong>:mark==='em'?<em key={key}>{child}</em>:<Fragment key={key}>{child}</Fragment>
+  return studyInlineTokens(value,{citations,initialBook:scope?.initialBook}).map((token,i)=>{
+    const start=cursor,end=cursor+=token.raw.length
+    const relevant=spans.filter(s=>s.end>start&&s.start<end)
+    const one=relevant.length===1?relevant[0]:null
+    const content=one?token.raw:relevant.map((s,j)=>wrap(s.mark,value.slice(Math.max(start,s.start),Math.min(end,s.end)),j))
+    let node=content
+    if(token.kind==='url')node=<a className="sd-inline-url" href={token.href} target="_blank" rel="noopener noreferrer" title="Open source in a new tab">{content}</a>
+    else if(token.kind!=='text'&&context)node=<button type="button" className={'sd-inline-link'+(token.kind==='citation'?' sd-citation-link':'')} aria-haspopup="dialog" title={token.kind==='citation'?'View citation '+token.raw:'Read '+(token.label||token.raw)} onClick={e=>context.open(token,scope?.sectionId,e.currentTarget)}>{content}</button>
+    return wrap(one?.mark,node,i)
+  })
 }
 
-function ReferenceDialog({current,footnotes,preferences,hasParent,onBack,onClose,onExpand}){
+function ReferenceDialog({current,footnotes,preferences,userId,source,hasParent,onBack,onClose,onExpand}){
   const dialog=useRef(null)
   const size=useMemo(()=>current.kind==='scripture'?scriptureSize(current.segments):null,[current.kind,current.segments])
   const drawer=!!size&&(!size.short||current.expanded)
@@ -72,27 +87,28 @@ function ReferenceDialog({current,footnotes,preferences,hasParent,onBack,onClose
           <button type="button" className="btn btn-ghost sd-reference-return" onClick={onClose} autoFocus><ArrowLeft size={17} aria-hidden="true"/>Back to study</button>
           <button type="button" className="btn btn-icon btn-ghost" aria-label="Close reference" onClick={onClose}><X size={20} aria-hidden="true"/></button>
         </div>
-        <h2 id={titleId}>{current.kind==='citation'?('Source '+current.raw):current.raw}</h2>
+        <h2 id={titleId}>{current.kind==='citation'?('Source '+current.raw):(current.label||current.raw)}</h2>
       </header>
-      {current.kind==='scripture'?<ScripturePreview key={current.key} current={current} size={size} drawer={drawer} preferences={preferences} onExpand={onExpand}/>:<div className="sd-reference-body"><FootnotePreview current={current} footnotes={footnotes}/></div>}
+      {current.kind==='scripture'?<ScripturePreview key={current.key} current={current} size={size} drawer={drawer} preferences={preferences} onExpand={onExpand} userId={userId} source={source}/>:<div className="sd-reference-body"><FootnotePreview current={current} footnotes={footnotes} userId={userId} source={source}/></div>}
     </div>
   </dialog>
 }
 
-function FootnotePreview({current,footnotes}){
+function FootnotePreview({current,footnotes,userId,source}){
   return <div className="sd-reference-notes">
     {findFootnotes(footnotes,current.numbers,current.sectionId).map(({number,entries})=><section className="sd-source-note" key={number}>
       {current.numbers.length>1&&<h3>[{number}]</h3>}
       {entries.length?entries.map(entry=><StudyReferenceScope key={entry.key} sectionId={entry.sectionId}>
         {entries.length>1&&<p className="sd-muted">{entry.heading||'Numbered source'}</p>}
         <p><StudyInline text={entry.body}/></p>
+        <StudyCaptureActions key={current.key+entry.key} userId={userId} capture={footnoteCapture(entry,source)}/>
       </StudyReferenceScope>):<p role="status">The reference [{number}] wasn’t found in this study’s numbered sources. Check the original Reading Edition PDF; no citation has been guessed.</p>}
     </section>)}
     <p className="sd-muted">Source links open in a new tab, leaving your study here.</p>
   </div>
 }
 
-function ScripturePreview({current,size,drawer,preferences,onExpand}){
+function ScripturePreview({current,size,drawer,preferences,onExpand,userId,source}){
   const [translation,setTranslation]=useState(preferences.translation)
   const [pageIndex,setPageIndex]=useState(0),[whole,setWhole]=useState(false),[result,setResult]=useState(null),[error,setError]=useState(''),[retry,setRetry]=useState(0)
   const body=useRef(null),cache=useRef(new Map())
@@ -124,6 +140,12 @@ function ScripturePreview({current,size,drawer,preferences,onExpand}){
   const showWhole=whole||current.expanded
   const bibleLink=biblePageUrl(active,showWhole)
   const attribution=[...new Set(shown.map(r=>r.copyright).filter(Boolean))]
+  const capturePages=visible.map(p=>drawer&&showWhole?{...p,whole:true,ranges:[{start:1,end:verseCount(canonicalIndex(p.book)+1,p.chapter)}]}:p)
+  const capture=passageCapture({
+    pages:capturePages,projectPages:drawer&&showWhole?capturePages:pages,
+    rows:shown.map(({page,verses},i)=>({page:capturePages[i],verses:selectStudyVerses(verses,page,drawer&&showWhole)})),
+    translation:meta?.short||translation,source,attribution,
+  })
   const move=index=>{setPageIndex(Math.max(0,Math.min(pages.length-1,index)));setWhole(false)}
   return <>
     <div className="sd-reference-toolbar">
@@ -145,7 +167,9 @@ function ScripturePreview({current,size,drawer,preferences,onExpand}){
       {attribution.map(a=><small className="sd-reference-attribution" key={a}>{a}</small>)}
     </div>
     <footer className="sd-reference-footer">
+      <StudyCaptureActions key={translation+'|'+capture.label+'|'+capture.projectLabel} userId={userId} capture={capture}/>
       {!drawer&&<button type="button" className="btn btn-secondary" onClick={onExpand}><BookOpen size={16}/>Read whole chapter</button>}
+      <a className="btn btn-ghost" href={atlasContextUrl(capture.fields.ref)} target="_blank" rel="noopener noreferrer">Atlas & Timeline (new tab)</a>
       <a className="btn btn-ghost" href={bibleLink} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Bible Study (new tab)</a>
     </footer>
   </>

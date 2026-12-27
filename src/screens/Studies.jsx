@@ -1,3 +1,4 @@
+import AtlasContextButton from '../components/AtlasContextButton'
 import { linkResources } from '../lib/researchProjects'
 // Studies: Brian's long-form study guides. The index files them by category, series family and
 // series with theme filters; each study reads in the app with its Reading and Booklet PDF editions;
@@ -11,6 +12,7 @@ import { buildStudyPdfs, deleteStudy, deleteSeries, getStudy, importStudyFromPdf
 import { TEMPLATES, standardsFor } from '../../supabase/functions/_shared/studyTemplates.js'
 import { StudyBlock } from '../components/StudyBlocks'
 import { StudyInline,StudyReferenceProvider,StudyReferenceScope } from '../components/StudyReferences'
+import { findStudyScripture,studySectionBookContexts } from '../lib/studyReferences'
 import { preferencesFor } from '../lib/preferences'
 import './Studies.css'
 
@@ -135,6 +137,16 @@ export function StudyReader() {
   useEffect(() => { load().catch(e => { setError(e.message); setStudy(false) }); listSeries(user.id).then(setSeries).catch(() => {}) }, [load, user.id])
   useEffect(() => () => abort.current?.abort(), [])
   const onAnswer = useCallback((key, value) => saveResponse(id, key, value), [id])
+  // Captured sources link to the section, which is rendered only after the
+  // asynchronous study load. Restore that anchor once the study is available.
+  const loadedId=study?.id
+  useEffect(()=>{
+    if(!loadedId||!window.location.hash)return
+    let anchor
+    try{anchor=decodeURIComponent(window.location.hash.slice(1))}catch{return}
+    const frame=requestAnimationFrame(()=>document.getElementById(anchor)?.scrollIntoView({block:'start'}))
+    return()=>cancelAnimationFrame(frame)
+  },[loadedId])
 
   if (study === null) return <div className="page sd-page"><p role="status">Loading study…</p></div>
   if (!study) return <div className="page sd-page"><p role="alert">{error || 'This study could not be found.'}</p><Link to="/studies">Back to Studies</Link></div>
@@ -164,7 +176,7 @@ export function StudyReader() {
     try { await deleteStudy(user.id, study); navigate('/studies') } catch (e) { setError(e.message) }
   }
 
-  return <StudyReferenceProvider studyId={id} content={content} preferences={preferencesFor(user)}><div className="page sd-page sd-reader-page">
+  return <StudyReferenceProvider studyId={id} userId={user.id} studyTitle={study.title} content={content} preferences={preferencesFor(user)}><div className="page sd-page sd-reader-page">
     <Link className="sd-back" to="/studies"><ArrowLeft size={16} aria-hidden="true" />Studies</Link>
     <header className="sd-cover">
       {(cover.series || seriesRow?.title) && <p className="sd-cover-series">{cover.series || seriesRow?.title}{study.number != null ? ` · Study ${study.number}` : ''}</p>}
@@ -208,12 +220,17 @@ export function StudyReader() {
         {(content.sections || []).map((s, si) => {
           const prev = content.sections[si - 1]
           const partHead = s.part && s.part !== prev?.part
+          const bookContexts = studySectionBookContexts(s)
+          const contextText=[s.title,s.read,...(s.blocks||[]).flatMap(b=>[b.title,b.text,b.ref,b.caption])].filter(Boolean).join(' ')
+          const contextRefs=[...new Set([s.read,...findStudyScripture(contextText).map(r=>r.label||r.raw)].filter(Boolean))].join('; ')
+
           return <StudyReferenceScope key={s.id} sectionId={s.id}><section id={s.id} className="sd-section" aria-labelledby={`${s.id}-t`}>
             {partHead && <p className="sd-part"><StudyInline text={s.part}/></p>}
             {s.kicker && <p className="sd-kicker"><StudyInline text={s.kicker}/></p>}
             {!(s.part && s.title === s.part && partHead) ? <h2 id={`${s.id}-t`}><StudyInline text={sectionLabel(s)}/></h2> : <h2 id={`${s.id}-t`} className="sr-only">{s.title}</h2>}
             {s.read && <p className="sd-read">Read <StudyInline text={s.read}/></p>}
-            {s.status === 'pending' ? <p className="sd-muted sd-brief">Not written yet. <StudyInline text={s.brief}/></p> : (s.blocks || []).map((b, i) => <StudyBlock key={i} block={b} section={s} index={i} responses={study.responses} onAnswer={onAnswer} />)}
+            <AtlasContextButton reference={contextRefs} text={contextText} hideIfEmpty label="Historical & geographical context" className="btn btn-ghost atlas-study-context"/>
+            {s.status === 'pending' ? <p className="sd-muted sd-brief">Not written yet. <StudyInline text={s.brief}/></p> : (s.blocks || []).map((b, i) => <StudyReferenceScope key={i} sectionId={s.id} initialBook={bookContexts[i]}><StudyBlock block={b} section={s} index={i} responses={study.responses} onAnswer={onAnswer} /></StudyReferenceScope>)}
           </section></StudyReferenceScope>
         })}
         <p className="sd-muted sd-footnote">{study.source === 'generated' ? 'AI-drafted at your series’ standards. Check it against Scripture and its sources before you rely on it.' : 'Read from your Reading Edition PDF. If something looks out of place here, the PDFs above are the originals.'}</p>

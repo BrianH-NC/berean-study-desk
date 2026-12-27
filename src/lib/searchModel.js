@@ -1,4 +1,4 @@
-export const SEARCH_TYPES = ['Bible','Books','Topics','Notes','Resources','Doctrine Checks','Sermons','Research Projects']
+export const SEARCH_TYPES = ['Bible','Books','Topics','Notes','Resources','Doctrine Checks','Sermons','Research Projects','Atlas & Timeline']
 export function matchesSearch(values, query, exact = false) {
   const text=values.flat().filter(Boolean).join(' ').toLowerCase()
   const q=query.trim().toLowerCase()

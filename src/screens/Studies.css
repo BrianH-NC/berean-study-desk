@@ -192,3 +192,17 @@ html:has(.sd-reference-dialog[open]){overflow:hidden;scrollbar-gutter:stable}
   .sd-reference-footer{padding-bottom:max(10px,env(safe-area-inset-bottom))}
   .sd-reference-header{padding-top:max(10px,env(safe-area-inset-top))}
 }
+.sd-reference-capture{width:100%;min-width:0;font:400 13px/1.45 Inter,system-ui,sans-serif}
+.sd-capture-buttons{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.sd-capture-buttons .btn{white-space:normal}
+.sd-capture-picker{margin-top:8px;padding:8px;border:1px solid var(--bsd-border);border-radius:8px;background:var(--bsd-surface-2)}
+.sd-capture-help{margin-bottom:6px;overflow-wrap:anywhere;color:var(--bsd-muted)}
+.sd-capture-projects{display:grid;gap:4px;max-height:min(150px,22dvh);overflow:auto;overscroll-behavior:contain;margin-bottom:8px}
+.sd-capture-projects .sd-capture-project{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;padding:5px;white-space:normal;overflow-wrap:anywhere}
+.sd-capture-check{width:16px;height:16px;border:1px solid var(--bsd-control-border);border-radius:3px;flex:none;display:grid;place-items:center}
+.sd-capture-project[aria-pressed="true"] .sd-capture-check{background:var(--bsd-surface);color:var(--bsd-forest)}
+.sd-capture-status,.sd-capture-error{margin-top:5px;overflow-wrap:anywhere}
+.sd-capture-status a,.sd-capture-picker a{text-decoration:underline}
+.sd-capture-error{color:var(--bsd-error,#b42318)}
+.sd-source-note .sd-reference-capture{margin:8px 0 16px}
+@media(max-width:600px){.sd-reference-footer{max-height:44dvh;overflow:auto;overscroll-behavior:contain}}

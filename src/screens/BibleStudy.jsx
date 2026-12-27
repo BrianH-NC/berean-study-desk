@@ -1,3 +1,4 @@
+import AtlasContextButton from '../components/AtlasContextButton'
 import { selectionReference } from '../lib/passageMatch'
 import PassageSermons from '../components/PassageSermons'
 import PlanReadingBar from '../components/PlanReadingBar'
@@ -984,8 +985,8 @@ export default function BibleStudy() {
           <button aria-pressed={versePanel?.kind==='parallel'} disabled={!displayedVerses?.length} onClick={()=>openVersePanel('parallel')}><Columns3/>Every Translation <small>One verse, side by side</small></button>
           <button onClick={()=>draftNote()}><NotebookPen/>Study Notes</button>
           <button onClick={()=>draftNote(true)}><ChartColumn/>Passage Analysis <small>Guided note</small></button>
-          <a href="https://biblehub.com/atlas/" target="_blank" rel="noreferrer"><MapPin/>Biblical Maps <small>External ↗</small></a>
-          <a href="https://biblehub.com/timeline/" target="_blank" rel="noreferrer"><Clock/>Timeline <small>External ↗</small></a>
+          <AtlasContextButton reference={connectedRef} label="Biblical Maps" view="map" className=""/>
+          <AtlasContextButton reference={connectedRef} label="Timeline" view="timeline" className=""/>
         </div><div className="flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>selectTab('commentary')}>Open commentary</button><button className="btn btn-secondary" aria-haspopup="dialog" disabled={!compareVerses.length} onClick={()=>setShowCommentaryCompare(true)}>Compare commentaries</button></div></StudySection><StudySection title="Quick Insights" className="bible-card bible-card-insights"><p className="bible-muted">Questions to guide your study of {passageRef}.</p><dl className="bible-insights"><dt>Key Themes</dt><dd>Which words or ideas are repeated?</dd><dt>Key People</dt><dd>Who is speaking, acting, or being addressed?</dd><dt>Key Places</dt><dd>Where does this passage take place?</dd><dt>Key Doctrines</dt><dd>What does this reveal about God and His work?</dd></dl><button className="btn btn-ghost" onClick={()=>draftNote(true)}>Capture your insights →</button></StudySection></>}
         </div>
       </aside>

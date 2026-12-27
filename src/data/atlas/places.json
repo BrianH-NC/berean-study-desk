@@ -1,0 +1,2563 @@
+[
+  {
+    "id": "jerusalem",
+    "name": "Jerusalem",
+    "kind": "city",
+    "periods": [
+      "united",
+      "divided",
+      "assyrian",
+      "exile",
+      "second",
+      "christ",
+      "church"
+    ],
+    "refs": [
+      "2 Samuel 5:6–10",
+      "1 Kings 8",
+      "2 Kings 25",
+      "2 Chronicles 29–33",
+      "Nehemiah 2",
+      "Matthew 21",
+      "Acts 2"
+    ],
+    "description": "David's capital, the temple city and setting of major New Testament events.",
+    "aliases": [
+      "Jebus",
+      "Zion"
+    ],
+    "point": [
+      35.234167,
+      31.776667
+    ],
+    "site": "Jerusalem",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a15257a/jerusalem",
+    "alternatives": []
+  },
+  {
+    "id": "samaria",
+    "name": "Samaria",
+    "kind": "city",
+    "periods": [
+      "divided",
+      "assyrian",
+      "christ",
+      "church"
+    ],
+    "refs": [
+      "1 Kings 16:24",
+      "2 Kings 17",
+      "John 4",
+      "Acts 8"
+    ],
+    "description": "Omri established the northern capital; its fall marked the end of the northern monarchy.",
+    "aliases": [
+      "Sebaste"
+    ],
+    "point": [
+      35.195,
+      32.276111
+    ],
+    "site": "Samaria",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a041bb3/samaria-1",
+    "alternatives": []
+  },
+  {
+    "id": "bethel",
+    "name": "Bethel",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "divided"
+    ],
+    "refs": [
+      "Genesis 28",
+      "Joshua 12:16",
+      "1 Kings 12:28–33",
+      "2 Kings 23:15"
+    ],
+    "description": "Jacob's encounter with God and later northern sanctuary; usually associated with Beitin.",
+    "aliases": [
+      "Luz"
+    ],
+    "point": [
+      35.241389,
+      31.922778
+    ],
+    "site": "Beitin",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/a64f355/bethel-1",
+    "alternatives": []
+  },
+  {
+    "id": "dan",
+    "name": "Dan",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "divided"
+    ],
+    "refs": [
+      "Judges 18",
+      "1 Kings 12:29",
+      "2 Kings 10:29"
+    ],
+    "description": "Northern sanctuary of Jeroboam; site of the Tel Dan Stele.",
+    "aliases": [
+      "Laish"
+    ],
+    "point": [
+      35.652,
+      33.249
+    ],
+    "site": "Tel Dan",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a513646/dan",
+    "alternatives": []
+  },
+  {
+    "id": "shechem",
+    "name": "Shechem",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "united",
+      "divided"
+    ],
+    "refs": [
+      "Genesis 12:6–7",
+      "Joshua 24",
+      "Judges 9",
+      "1 Kings 12"
+    ],
+    "description": "Covenant site and place of the assembly at the division of the kingdom.",
+    "aliases": [],
+    "point": [
+      35.281944,
+      32.213611
+    ],
+    "site": "Tell Balatah",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/adf74d4/shechem",
+    "alternatives": []
+  },
+  {
+    "id": "hebron",
+    "name": "Hebron",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "united",
+      "divided"
+    ],
+    "refs": [
+      "Genesis 23",
+      "Joshua 14",
+      "2 Samuel 2:1–4",
+      "2 Samuel 5:1–5"
+    ],
+    "description": "Patriarchal burial place and David's first capital.",
+    "aliases": [
+      "Kiriath-arba"
+    ],
+    "point": [
+      35.10222,
+      31.525087
+    ],
+    "site": "Tel Rumeida",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a85151a/hebron",
+    "alternatives": []
+  },
+  {
+    "id": "beersheba",
+    "name": "Beersheba",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "united",
+      "divided"
+    ],
+    "refs": [
+      "Genesis 21:22–34",
+      "Genesis 26:23–33",
+      "1 Samuel 3:20",
+      "Amos 8:14"
+    ],
+    "description": "Southern settlement associated with Abraham and Isaac.",
+    "aliases": [],
+    "point": [
+      34.840833,
+      31.244722
+    ],
+    "site": "Tel Beer Sheva",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/ad2f6c2/beersheba-1",
+    "alternatives": []
+  },
+  {
+    "id": "lachish",
+    "name": "Lachish",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "divided",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Joshua 10:31–33",
+      "2 Kings 18:13–17",
+      "2 Chronicles 32:9",
+      "Jeremiah 34:7"
+    ],
+    "description": "Fortified Judean town whose capture is depicted in Assyrian reliefs.",
+    "aliases": [],
+    "point": [
+      34.849167,
+      31.565278
+    ],
+    "site": "Tell ed Duweir",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a3cc590/lachish",
+    "alternatives": []
+  },
+  {
+    "id": "megiddo",
+    "name": "Megiddo",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "assyrian"
+    ],
+    "refs": [
+      "Joshua 12:21",
+      "1 Kings 9:15",
+      "2 Kings 23:29",
+      "2 Chronicles 35:22"
+    ],
+    "description": "Strategic location near the Jezreel Valley.",
+    "aliases": [],
+    "point": [
+      35.184444,
+      32.585278
+    ],
+    "site": "Tel Megiddo",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a8554e3/megiddo",
+    "alternatives": []
+  },
+  {
+    "id": "hazor",
+    "name": "Hazor",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "assyrian"
+    ],
+    "refs": [
+      "Joshua 11",
+      "Judges 4",
+      "1 Kings 9:15",
+      "2 Kings 15:29"
+    ],
+    "description": "Major site of northern Canaan and Israel.",
+    "aliases": [],
+    "point": [
+      35.569167,
+      33.018333
+    ],
+    "site": "Tel Hazor",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a6f33c5/hazor-1",
+    "alternatives": []
+  },
+  {
+    "id": "jericho",
+    "name": "Jericho",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "divided"
+    ],
+    "refs": [
+      "Joshua 6",
+      "2 Kings 2:4–22"
+    ],
+    "description": "Ancient tell near the Jordan Valley; distinguish it from the later settlement.",
+    "aliases": [
+      "Tell es-Sultan"
+    ],
+    "point": [
+      35.444564,
+      31.871719
+    ],
+    "site": "Tell es Sultan",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a231f80/jericho-1",
+    "alternatives": []
+  },
+  {
+    "id": "jericho-later-settlement",
+    "name": "Jericho (later settlement)",
+    "kind": "city",
+    "periods": [
+      "second",
+      "christ"
+    ],
+    "refs": [
+      "Luke 18:35–43",
+      "Luke 19:1–10",
+      "Matthew 20:29–34"
+    ],
+    "description": "Later settlement near the oasis visited by Jesus.",
+    "aliases": [
+      "Jericho"
+    ],
+    "point": [
+      35.436238,
+      31.851872
+    ],
+    "site": "Tell el Alayiq",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aaf03fa/jericho-2",
+    "alternatives": []
+  },
+  {
+    "id": "gibeon",
+    "name": "Gibeon",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united"
+    ],
+    "refs": [
+      "Joshua 9–10",
+      "2 Samuel 2",
+      "1 Kings 3:4–15"
+    ],
+    "description": "Associated with Joshua's covenant and Solomon's prayer.",
+    "aliases": [],
+    "point": [
+      35.183351,
+      31.847451
+    ],
+    "site": "El Jib",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aede336/gibeon",
+    "alternatives": []
+  },
+  {
+    "id": "gibeah-of-saul",
+    "name": "Gibeah of Saul",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united"
+    ],
+    "refs": [
+      "Judges 19–20",
+      "1 Samuel 10:26",
+      "1 Samuel 13"
+    ],
+    "description": "Associated with Saul; exact identification is debated.",
+    "aliases": [
+      "Gibeah"
+    ],
+    "point": [
+      35.230718,
+      31.823113
+    ],
+    "site": "Tel el Ful",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/ac24f5f/gibeah-1",
+    "alternatives": [
+      {
+        "site": "Jaba",
+        "point": [
+          35.261111,
+          31.8575
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mizpah-benjamin",
+    "name": "Mizpah (Benjamin)",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "exile"
+    ],
+    "refs": [
+      "1 Samuel 7:5–12",
+      "1 Kings 15:22",
+      "2 Kings 25:23",
+      "Jeremiah 40"
+    ],
+    "description": "Probable site of Samuel's assembly and later administration.",
+    "aliases": [
+      "Mizpah"
+    ],
+    "point": [
+      35.216417,
+      31.885136
+    ],
+    "site": "Tell en Nasbeh",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/a736f6c/mizpah-3",
+    "alternatives": []
+  },
+  {
+    "id": "dibon",
+    "name": "Dibon",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "divided"
+    ],
+    "refs": [
+      "Numbers 21:30",
+      "Joshua 13:9",
+      "Isaiah 15:2"
+    ],
+    "description": "Moabite settlement at Dhiban and findspot of the Mesha Stele.",
+    "aliases": [
+      "Dhiban"
+    ],
+    "point": [
+      35.776574,
+      31.502236
+    ],
+    "site": "Tall Dhiban",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a0d784a/dibon-1",
+    "alternatives": []
+  },
+  {
+    "id": "moab",
+    "name": "Moab",
+    "kind": "region",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "united",
+      "divided",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Genesis 19:37",
+      "Numbers 22–24",
+      "Ruth 1",
+      "2 Kings 3",
+      "Isaiah 15–16"
+    ],
+    "description": "Region east of the Dead Sea; regional marker, not a border.",
+    "aliases": [
+      "Moabites"
+    ],
+    "point": [
+      35.701389,
+      31.180556
+    ],
+    "site": "Kerak",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/aa0b1d6/moab-1",
+    "alternatives": []
+  },
+  {
+    "id": "ammon",
+    "name": "Ammon",
+    "kind": "region",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Deuteronomy 2:19",
+      "Judges 11",
+      "2 Samuel 10",
+      "2 Chronicles 20",
+      "Jeremiah 49:1–6"
+    ],
+    "description": "Kingdom centered near Rabbah; regional marker.",
+    "aliases": [
+      "Ammonites"
+    ],
+    "point": [
+      35.9343,
+      31.9547
+    ],
+    "site": "Amman",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a6046fa/ammon",
+    "alternatives": []
+  },
+  {
+    "id": "edom",
+    "name": "Edom",
+    "kind": "region",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "united",
+      "divided",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Genesis 36",
+      "Numbers 20:14–21",
+      "2 Samuel 8:14",
+      "2 Kings 8:20–22",
+      "Obadiah 1"
+    ],
+    "description": "Region south of Moab associated with Esau.",
+    "aliases": [
+      "Idumea"
+    ],
+    "point": [
+      35.603919,
+      30.745843
+    ],
+    "site": "Buseira",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a2735ff/edom",
+    "alternatives": []
+  },
+  {
+    "id": "mount-seir",
+    "name": "Mount Seir",
+    "kind": "physical",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "divided"
+    ],
+    "refs": [
+      "Genesis 36:8–9",
+      "Deuteronomy 2:1–8",
+      "2 Chronicles 20:10–23"
+    ],
+    "description": "Mountainous region associated with Edom; extent varies.",
+    "aliases": [
+      "Seir"
+    ],
+    "point": [
+      35.3166,
+      30.1843
+    ],
+    "site": "Jebel esh Shera",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/ae981db/mount-seir-1",
+    "alternatives": []
+  },
+  {
+    "id": "damascus",
+    "name": "Damascus",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "united",
+      "divided",
+      "assyrian",
+      "church"
+    ],
+    "refs": [
+      "Genesis 15:2",
+      "2 Samuel 8:5",
+      "1 Kings 19:15",
+      "2 Kings 8",
+      "2 Kings 16:9",
+      "Acts 9"
+    ],
+    "description": "Aramean capital and setting of Paul's conversion.",
+    "aliases": [],
+    "point": [
+      36.30639,
+      33.511112
+    ],
+    "site": "Damascus",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a69c1d4/damascus",
+    "alternatives": []
+  },
+  {
+    "id": "tyre",
+    "name": "Tyre",
+    "kind": "city",
+    "periods": [
+      "united",
+      "divided",
+      "assyrian",
+      "exile",
+      "christ",
+      "church"
+    ],
+    "refs": [
+      "2 Samuel 5:11",
+      "1 Kings 5",
+      "Ezekiel 26–28",
+      "Matthew 15:21",
+      "Acts 21:3–6"
+    ],
+    "description": "Phoenician port associated with Hiram.",
+    "aliases": [],
+    "point": [
+      35.196111,
+      33.270833
+    ],
+    "site": "Tyre",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a160272/tyre",
+    "alternatives": []
+  },
+  {
+    "id": "sidon",
+    "name": "Sidon",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "divided",
+      "assyrian",
+      "christ",
+      "church"
+    ],
+    "refs": [
+      "Joshua 11:8",
+      "1 Kings 16:31",
+      "Matthew 15:21",
+      "Acts 27:3"
+    ],
+    "description": "Phoenician coastal city associated with Jezebel's family.",
+    "aliases": [],
+    "point": [
+      35.371944,
+      33.560985
+    ],
+    "site": "Sandikli archaeological site in Sidon",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a98e4d7/sidon",
+    "alternatives": []
+  },
+  {
+    "id": "gaza",
+    "name": "Gaza",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "church"
+    ],
+    "refs": [
+      "Judges 16",
+      "1 Samuel 6:17",
+      "Amos 1:6–7",
+      "Acts 8:26"
+    ],
+    "description": "Philistine city and reference point in Philip's travels.",
+    "aliases": [],
+    "point": [
+      34.4644,
+      31.504
+    ],
+    "site": "Tell Harube",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aa8edd2/gaza",
+    "alternatives": []
+  },
+  {
+    "id": "ashkelon",
+    "name": "Ashkelon",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "assyrian"
+    ],
+    "refs": [
+      "Judges 1:18",
+      "1 Samuel 6:17",
+      "Amos 1:8"
+    ],
+    "description": "Philistine coastal city.",
+    "aliases": [],
+    "point": [
+      34.545833,
+      31.663889
+    ],
+    "site": "Tel Ashkelon",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ac87d4c/ashkelon",
+    "alternatives": []
+  },
+  {
+    "id": "ashdod",
+    "name": "Ashdod",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "assyrian",
+      "church"
+    ],
+    "refs": [
+      "1 Samuel 5",
+      "Isaiah 20:1",
+      "Acts 8:40"
+    ],
+    "description": "Philistine city where the ark was brought to Dagon's temple.",
+    "aliases": [
+      "Azotus"
+    ],
+    "point": [
+      34.6578,
+      31.7572
+    ],
+    "site": "Tel Ashdod",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a30c937/ashdod",
+    "alternatives": []
+  },
+  {
+    "id": "ekron",
+    "name": "Ekron",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "assyrian"
+    ],
+    "refs": [
+      "Joshua 13:3",
+      "1 Samuel 5:10",
+      "2 Kings 1:2"
+    ],
+    "description": "Philistine city associated with the ark and Ahaziah's inquiry.",
+    "aliases": [],
+    "point": [
+      34.851944,
+      31.7775
+    ],
+    "site": "Tel Miqne",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a3fc47a/ekron",
+    "alternatives": []
+  },
+  {
+    "id": "gath",
+    "name": "Gath",
+    "kind": "city",
+    "periods": [
+      "united",
+      "divided",
+      "assyrian"
+    ],
+    "refs": [
+      "1 Samuel 17:4",
+      "1 Samuel 21:10",
+      "2 Kings 12:17",
+      "2 Chronicles 26:6"
+    ],
+    "description": "Philistine city associated with Goliath; Tell es-Safi is the leading identification.",
+    "aliases": [],
+    "point": [
+      34.84694,
+      31.69972
+    ],
+    "site": "Tell es Safi",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/a18873f/gath-1",
+    "alternatives": []
+  },
+  {
+    "id": "nineveh",
+    "name": "Nineveh",
+    "kind": "city",
+    "periods": [
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Genesis 10:11",
+      "2 Kings 19:36",
+      "Jonah 3",
+      "Nahum 3"
+    ],
+    "description": "Assyrian royal center associated with Jonah and Sennacherib.",
+    "aliases": [],
+    "point": [
+      43.1528,
+      36.3594
+    ],
+    "site": "Nineveh",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a70fd5d/nineveh",
+    "alternatives": []
+  },
+  {
+    "id": "babylon",
+    "name": "Babylon",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Genesis 11:9",
+      "2 Kings 20:12",
+      "2 Kings 24–25",
+      "Daniel 1",
+      "Ezra 1"
+    ],
+    "description": "Center of the Neo-Babylonian empire and Judah's exile.",
+    "aliases": [
+      "Babel"
+    ],
+    "point": [
+      44.422222,
+      32.543333
+    ],
+    "site": "Babylon",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a217d18/babylon-1",
+    "alternatives": []
+  },
+  {
+    "id": "susa",
+    "name": "Susa",
+    "kind": "city",
+    "periods": [
+      "exile",
+      "second"
+    ],
+    "refs": [
+      "Esther 1:2",
+      "Nehemiah 1:1",
+      "Daniel 8:2"
+    ],
+    "description": "Persian royal center named in Esther and Nehemiah.",
+    "aliases": [
+      "Shushan"
+    ],
+    "point": [
+      48.25778,
+      32.18922
+    ],
+    "site": "Shush",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a033b84/susa",
+    "alternatives": []
+  },
+  {
+    "id": "haran",
+    "name": "Haran",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "assyrian"
+    ],
+    "refs": [
+      "Genesis 11:31",
+      "Genesis 12:4–5",
+      "Genesis 27:43",
+      "2 Kings 19:12"
+    ],
+    "description": "Northern Mesopotamian settlement where Abraham's family stopped.",
+    "aliases": [],
+    "point": [
+      39.032778,
+      36.864444
+    ],
+    "site": "Harran",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a6d9af3/haran",
+    "alternatives": []
+  },
+  {
+    "id": "ur-of-the-chaldeans",
+    "name": "Ur of the Chaldeans",
+    "kind": "city",
+    "periods": [
+      "patriarchs"
+    ],
+    "refs": [
+      "Genesis 11:27–31",
+      "Genesis 15:7",
+      "Nehemiah 9:7"
+    ],
+    "description": "Commonly identified with southern Mesopotamian Ur; northern proposals exist.",
+    "aliases": [
+      "Ur"
+    ],
+    "point": [
+      46.104444,
+      30.962222
+    ],
+    "site": "Tell el Muqayyar",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/a6cf75c/ur-1",
+    "alternatives": [
+      {
+        "site": "Urfa",
+        "point": [
+          38.784444,
+          37.147778
+        ]
+      },
+      {
+        "site": "Bayburt",
+        "point": [
+          40.226,
+          40.254639
+        ]
+      },
+      {
+        "site": "Urartu",
+        "point": [
+          44.300381,
+          39.702761
+        ]
+      }
+    ]
+  },
+  {
+    "id": "carchemish",
+    "name": "Carchemish",
+    "kind": "city",
+    "periods": [
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "2 Chronicles 35:20",
+      "Jeremiah 46:2"
+    ],
+    "description": "Euphrates crossing associated with the confrontation of Egypt and Babylon.",
+    "aliases": [],
+    "point": [
+      38.015,
+      36.829722
+    ],
+    "site": "Jerabis",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/af6c730/carchemish",
+    "alternatives": []
+  },
+  {
+    "id": "hamath",
+    "name": "Hamath",
+    "kind": "city",
+    "periods": [
+      "united",
+      "divided",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "2 Samuel 8:9",
+      "1 Kings 8:65",
+      "2 Kings 14:25",
+      "2 Kings 17:24"
+    ],
+    "description": "City on the Orontes and a regional boundary reference.",
+    "aliases": [],
+    "point": [
+      36.75,
+      35.1365
+    ],
+    "site": "Hama",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ac62cbc/hamath-1",
+    "alternatives": []
+  },
+  {
+    "id": "rabbah-ammon",
+    "name": "Rabbah (Ammon)",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided",
+      "exile"
+    ],
+    "refs": [
+      "Deuteronomy 3:11",
+      "2 Samuel 11:1",
+      "2 Samuel 12:26–31",
+      "Jeremiah 49:2"
+    ],
+    "description": "Capital of Ammon, near modern Amman.",
+    "aliases": [
+      "Rabbah"
+    ],
+    "point": [
+      35.9343,
+      31.9547
+    ],
+    "site": "Amman",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ae067b5/rabbah-1",
+    "alternatives": []
+  },
+  {
+    "id": "egypt",
+    "name": "Egypt",
+    "kind": "region",
+    "periods": [
+      "patriarchs",
+      "exodus",
+      "united",
+      "divided",
+      "assyrian",
+      "exile",
+      "christ"
+    ],
+    "refs": [
+      "Genesis 46",
+      "Exodus 1–14",
+      "1 Kings 14:25",
+      "Jeremiah 43",
+      "Matthew 2:13–15"
+    ],
+    "description": "Nile-centered civilization; marker is representative of the region.",
+    "aliases": [],
+    "point": [
+      31.3075,
+      30.129444
+    ],
+    "site": "Ain Shams",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/af301ca/egypt",
+    "alternatives": []
+  },
+  {
+    "id": "memphis",
+    "name": "Memphis",
+    "kind": "city",
+    "periods": [
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Isaiah 19:13",
+      "Jeremiah 44:1",
+      "Ezekiel 30:13"
+    ],
+    "description": "Ancient Egyptian religious and royal center.",
+    "aliases": [
+      "Noph"
+    ],
+    "point": [
+      31.253,
+      29.8488
+    ],
+    "site": "Memphis",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a8ec269/memphis",
+    "alternatives": []
+  },
+  {
+    "id": "mount-sinai",
+    "name": "Mount Sinai",
+    "kind": "physical",
+    "periods": [
+      "exodus"
+    ],
+    "refs": [
+      "Exodus 19–20",
+      "Exodus 34",
+      "1 Kings 19:8"
+    ],
+    "description": "Traditional Jebel Musa candidate; multiple locations have been proposed.",
+    "aliases": [
+      "Horeb"
+    ],
+    "point": [
+      33.973333,
+      28.539722
+    ],
+    "site": "Jebel Musa",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/abfba2a/mount-sinai",
+    "alternatives": [
+      {
+        "site": "Har Karkom",
+        "point": [
+          34.75,
+          30.283333
+        ]
+      },
+      {
+        "site": "Jebel Sin Bishar",
+        "point": [
+          32.961,
+          29.671
+        ]
+      },
+      {
+        "site": "Ras es Safsafeh",
+        "point": [
+          33.967222,
+          28.555556
+        ]
+      }
+    ]
+  },
+  {
+    "id": "kadesh-barnea",
+    "name": "Kadesh-barnea",
+    "kind": "city",
+    "periods": [
+      "exodus",
+      "conquest"
+    ],
+    "refs": [
+      "Numbers 13:26",
+      "Numbers 20:1",
+      "Deuteronomy 1:19"
+    ],
+    "description": "Wilderness staging area usually associated with Ain el-Qudeirat.",
+    "aliases": [],
+    "point": [
+      34.422222,
+      30.648333
+    ],
+    "site": "Ain el Qudeirat",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/ac2cef0/kadesh-barnea",
+    "alternatives": []
+  },
+  {
+    "id": "shiloh",
+    "name": "Shiloh",
+    "kind": "city",
+    "periods": [
+      "conquest",
+      "united",
+      "divided"
+    ],
+    "refs": [
+      "Joshua 18:1",
+      "Judges 21:19",
+      "1 Samuel 1–4",
+      "Jeremiah 7:12"
+    ],
+    "description": "Early sanctuary and setting of Samuel's childhood.",
+    "aliases": [],
+    "point": [
+      35.289536,
+      32.055703
+    ],
+    "site": "Khirbet Seilun",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aa4680a/shiloh",
+    "alternatives": []
+  },
+  {
+    "id": "bethlehem-judah",
+    "name": "Bethlehem (Judah)",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "united",
+      "christ"
+    ],
+    "refs": [
+      "Genesis 35:19",
+      "Ruth 1",
+      "1 Samuel 16:1",
+      "Micah 5:2",
+      "Matthew 2",
+      "Luke 2"
+    ],
+    "description": "Home of David and birthplace of Jesus.",
+    "aliases": [
+      "Bethlehem",
+      "Ephrathah"
+    ],
+    "point": [
+      35.207639,
+      31.704306
+    ],
+    "site": "Bethlehem",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a112427/bethlehem-1",
+    "alternatives": []
+  },
+  {
+    "id": "nazareth",
+    "name": "Nazareth",
+    "kind": "city",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "Matthew 2:23",
+      "Luke 1:26",
+      "Luke 4:16",
+      "John 1:46"
+    ],
+    "description": "Galilean hometown of Jesus.",
+    "aliases": [],
+    "point": [
+      35.29769,
+      32.70214
+    ],
+    "site": "Nazareth",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/af5884f/nazareth",
+    "alternatives": []
+  },
+  {
+    "id": "capernaum",
+    "name": "Capernaum",
+    "kind": "city",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "Matthew 4:13",
+      "Mark 1:21–34",
+      "John 6:59"
+    ],
+    "description": "Lakeside center of Jesus' ministry.",
+    "aliases": [],
+    "point": [
+      35.575,
+      32.881111
+    ],
+    "site": "Tell Hum",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/af2161c/capernaum",
+    "alternatives": []
+  },
+  {
+    "id": "bethsaida",
+    "name": "Bethsaida",
+    "kind": "city",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "Mark 6:45",
+      "Mark 8:22",
+      "Luke 9:10",
+      "John 1:44"
+    ],
+    "description": "Several archaeological locations are debated.",
+    "aliases": [],
+    "point": [
+      35.63096,
+      32.91038
+    ],
+    "site": "At Tell",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/a91b732/bethsaida-1",
+    "alternatives": [
+      {
+        "site": "Al Araj",
+        "point": [
+          35.619,
+          32.893528
+        ]
+      },
+      {
+        "site": "El Mess’adiyye",
+        "point": [
+          35.630772,
+          32.884217
+        ]
+      },
+      {
+        "site": "Tabgha",
+        "point": [
+          35.548975,
+          32.873658
+        ]
+      }
+    ]
+  },
+  {
+    "id": "cana",
+    "name": "Cana",
+    "kind": "city",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "John 2:1–11",
+      "John 4:46",
+      "John 21:2"
+    ],
+    "description": "Location of the wedding account; Horbat Qana and other sites are proposed.",
+    "aliases": [],
+    "point": [
+      35.30269,
+      32.8222
+    ],
+    "site": "Horbat Qana",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/a031bda/cana",
+    "alternatives": [
+      {
+        "site": "Kefr Kenna",
+        "point": [
+          35.33921,
+          32.74647
+        ]
+      },
+      {
+        "site": "Ain Qana",
+        "point": [
+          35.31996,
+          32.71313
+        ]
+      }
+    ]
+  },
+  {
+    "id": "tiberias",
+    "name": "Tiberias",
+    "kind": "city",
+    "periods": [
+      "second",
+      "christ"
+    ],
+    "refs": [
+      "John 6:23",
+      "John 21:1"
+    ],
+    "description": "City on the western shore of the Sea of Galilee.",
+    "aliases": [],
+    "point": [
+      35.544167,
+      32.773611
+    ],
+    "site": "Tiberias",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ac9adc9/tiberias",
+    "alternatives": []
+  },
+  {
+    "id": "bethany-near-jerusalem",
+    "name": "Bethany near Jerusalem",
+    "kind": "city",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "John 11",
+      "John 12:1",
+      "Mark 11:1"
+    ],
+    "description": "Village associated with Lazarus, Mary and Martha.",
+    "aliases": [
+      "Bethany"
+    ],
+    "point": [
+      35.255903,
+      31.771661
+    ],
+    "site": "Al Eizariya",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/a4f35bc/bethany-1",
+    "alternatives": []
+  },
+  {
+    "id": "emmaus",
+    "name": "Emmaus",
+    "kind": "city",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "Luke 24:13–35"
+    ],
+    "description": "Several possible sites for the post-resurrection encounter.",
+    "aliases": [],
+    "point": [
+      35.16419,
+      31.79289
+    ],
+    "site": "Qalunya",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/ae7274b/emmaus",
+    "alternatives": [
+      {
+        "site": "Emmaus Nicopolis",
+        "point": [
+          34.989458,
+          31.8393
+        ]
+      },
+      {
+        "site": "El Qubeibeh",
+        "point": [
+          35.13685,
+          31.839933
+        ]
+      }
+    ]
+  },
+  {
+    "id": "caesarea-maritima",
+    "name": "Caesarea Maritima",
+    "kind": "city",
+    "periods": [
+      "second",
+      "church"
+    ],
+    "refs": [
+      "Acts 10",
+      "Acts 12:19",
+      "Acts 23:23–35",
+      "Acts 25–26"
+    ],
+    "description": "Roman administrative center and setting of Paul's hearings.",
+    "aliases": [
+      "Caesarea"
+    ],
+    "point": [
+      34.891667,
+      32.5
+    ],
+    "site": "Caesarea Maritima",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a58735e/caesarea",
+    "alternatives": []
+  },
+  {
+    "id": "joppa",
+    "name": "Joppa",
+    "kind": "city",
+    "periods": [
+      "united",
+      "assyrian",
+      "exile",
+      "church"
+    ],
+    "refs": [
+      "2 Chronicles 2:16",
+      "Ezra 3:7",
+      "Jonah 1:3",
+      "Acts 9:36–43",
+      "Acts 10:5"
+    ],
+    "description": "Ancient port associated with Jonah and Peter.",
+    "aliases": [
+      "Jaffa"
+    ],
+    "point": [
+      34.753039,
+      32.054481
+    ],
+    "site": "Jaffa",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ae023a9/joppa",
+    "alternatives": []
+  },
+  {
+    "id": "antioch-syria",
+    "name": "Antioch (Syria)",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 11:19–26",
+      "Acts 13:1–3",
+      "Acts 15:35"
+    ],
+    "description": "Church center and missionary departure point.",
+    "aliases": [
+      "Antioch on the Orontes"
+    ],
+    "point": [
+      36.171743,
+      36.226691
+    ],
+    "site": "Antioch on the Orontes",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ae41ab4/antioch-1",
+    "alternatives": []
+  },
+  {
+    "id": "tarsus",
+    "name": "Tarsus",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 9:11",
+      "Acts 11:25",
+      "Acts 21:39"
+    ],
+    "description": "Paul's birthplace in Cilicia.",
+    "aliases": [],
+    "point": [
+      34.892056,
+      36.913028
+    ],
+    "site": "Tarsus",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a666ea0/tarsus",
+    "alternatives": []
+  },
+  {
+    "id": "cyprus",
+    "name": "Cyprus",
+    "kind": "region",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 4:36",
+      "Acts 13:4–12",
+      "Acts 15:39"
+    ],
+    "description": "Island associated with Barnabas and the first journey.",
+    "aliases": [],
+    "point": [
+      33,
+      35
+    ],
+    "site": "Cyprus",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a2e7601/cyprus",
+    "alternatives": []
+  },
+  {
+    "id": "salamis",
+    "name": "Salamis",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 13:5"
+    ],
+    "description": "Cypriot city visited by Paul and Barnabas.",
+    "aliases": [],
+    "point": [
+      33.901944,
+      35.184944
+    ],
+    "site": "Salamis",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/afa863b/salamis",
+    "alternatives": []
+  },
+  {
+    "id": "paphos",
+    "name": "Paphos",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 13:6–12"
+    ],
+    "description": "Cypriot center where Paul encountered Sergius Paulus.",
+    "aliases": [],
+    "point": [
+      32.404167,
+      34.755667
+    ],
+    "site": "New Paphos",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a314765/paphos",
+    "alternatives": []
+  },
+  {
+    "id": "perga",
+    "name": "Perga",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 13:13",
+      "Acts 14:25"
+    ],
+    "description": "City in Pamphylia visited on the first journey.",
+    "aliases": [],
+    "point": [
+      30.853686,
+      36.960353
+    ],
+    "site": "Perga",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aff04b8/perga",
+    "alternatives": []
+  },
+  {
+    "id": "antioch-pisidia",
+    "name": "Antioch (Pisidia)",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 13:14–52",
+      "Acts 14:21"
+    ],
+    "description": "Inland Roman colony visited by Paul.",
+    "aliases": [
+      "Pisidian Antioch"
+    ],
+    "point": [
+      31.189167,
+      38.306111
+    ],
+    "site": "Antioch in Pisidia",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a6c704a/antioch-2",
+    "alternatives": []
+  },
+  {
+    "id": "iconium",
+    "name": "Iconium",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 14:1–7",
+      "Acts 14:21",
+      "Acts 16:2"
+    ],
+    "description": "City of the region visited by Paul and Barnabas.",
+    "aliases": [],
+    "point": [
+      32.492331,
+      37.872202
+    ],
+    "site": "Konya",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ae425aa/iconium",
+    "alternatives": []
+  },
+  {
+    "id": "lystra",
+    "name": "Lystra",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 14:8–20",
+      "Acts 16:1–3"
+    ],
+    "description": "Location of healing and opposition; Timothy is associated with the region.",
+    "aliases": [],
+    "point": [
+      32.3384,
+      37.6017
+    ],
+    "site": "Tel Lystra",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/af0719d/lystra",
+    "alternatives": []
+  },
+  {
+    "id": "derbe",
+    "name": "Derbe",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 14:20–21",
+      "Acts 16:1"
+    ],
+    "description": "Town visited by Paul and Barnabas.",
+    "aliases": [],
+    "point": [
+      33.361453,
+      37.348569
+    ],
+    "site": "Kerti Hüyük",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/aa401a9/derbe",
+    "alternatives": []
+  },
+  {
+    "id": "ephesus",
+    "name": "Ephesus",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 18:19–21",
+      "Acts 19",
+      "Acts 20:17",
+      "Revelation 2:1–7"
+    ],
+    "description": "Major city of Roman Asia and center of Paul's ministry.",
+    "aliases": [],
+    "point": [
+      27.3407,
+      37.939125
+    ],
+    "site": "Ephesus",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a5feb15/ephesus",
+    "alternatives": []
+  },
+  {
+    "id": "smyrna",
+    "name": "Smyrna",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Revelation 2:8–11"
+    ],
+    "description": "One of the seven churches addressed in Revelation.",
+    "aliases": [],
+    "point": [
+      27.137778,
+      38.418889
+    ],
+    "site": "Izmir",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a2e65fb/smyrna",
+    "alternatives": []
+  },
+  {
+    "id": "pergamum",
+    "name": "Pergamum",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Revelation 2:12–17"
+    ],
+    "description": "One of the seven churches addressed in Revelation.",
+    "aliases": [
+      "Pergamos"
+    ],
+    "point": [
+      27.18421,
+      39.13216
+    ],
+    "site": "Pergamon",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a75d2c1/pergamum",
+    "alternatives": []
+  },
+  {
+    "id": "thyatira",
+    "name": "Thyatira",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 16:14",
+      "Revelation 2:18–29"
+    ],
+    "description": "Lydia's home city and one of Revelation's churches.",
+    "aliases": [],
+    "point": [
+      27.83655,
+      38.92021
+    ],
+    "site": "Akhisar",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a94b661/thyatira",
+    "alternatives": []
+  },
+  {
+    "id": "sardis",
+    "name": "Sardis",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Revelation 3:1–6"
+    ],
+    "description": "One of the seven churches addressed in Revelation.",
+    "aliases": [],
+    "point": [
+      28.040278,
+      38.488333
+    ],
+    "site": "Sardis",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aab4a5f/sardis",
+    "alternatives": []
+  },
+  {
+    "id": "philadelphia",
+    "name": "Philadelphia",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Revelation 3:7–13"
+    ],
+    "description": "One of the seven churches addressed in Revelation.",
+    "aliases": [],
+    "point": [
+      28.516667,
+      38.35
+    ],
+    "site": "Alaşehir",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a1c7cc1/philadelphia",
+    "alternatives": []
+  },
+  {
+    "id": "laodicea",
+    "name": "Laodicea",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Colossians 4:13–16",
+      "Revelation 3:14–22"
+    ],
+    "description": "City in the Lycus Valley.",
+    "aliases": [],
+    "point": [
+      29.1075,
+      37.835833
+    ],
+    "site": "Laodicea on the Lycus",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a83fb1e/laodicea",
+    "alternatives": []
+  },
+  {
+    "id": "troas",
+    "name": "Troas",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 16:8–10",
+      "Acts 20:5–12",
+      "2 Corinthians 2:12"
+    ],
+    "description": "Port associated with Paul's call to Macedonia and Eutychus.",
+    "aliases": [],
+    "point": [
+      26.158611,
+      39.751944
+    ],
+    "site": "Alexandria Troas",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a91c509/troas",
+    "alternatives": []
+  },
+  {
+    "id": "philippi",
+    "name": "Philippi",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 16:11–40",
+      "Philippians 1"
+    ],
+    "description": "Macedonian colony associated with Lydia and the jailer.",
+    "aliases": [],
+    "point": [
+      24.284576,
+      41.012072
+    ],
+    "site": "Philippi",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a49e1d0/philippi",
+    "alternatives": []
+  },
+  {
+    "id": "thessalonica",
+    "name": "Thessalonica",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 17:1–9",
+      "1 Thessalonians 1"
+    ],
+    "description": "Macedonian city and destination of Paul's letters.",
+    "aliases": [],
+    "point": [
+      22.945767,
+      40.637771
+    ],
+    "site": "Thessaloniki",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/afa9d8e/thessalonica",
+    "alternatives": []
+  },
+  {
+    "id": "berea",
+    "name": "Berea",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 17:10–14"
+    ],
+    "description": "City whose hearers examined the Scriptures.",
+    "aliases": [
+      "Beroea"
+    ],
+    "point": [
+      22.2,
+      40.518333
+    ],
+    "site": "Veria",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a62fe31/berea",
+    "alternatives": []
+  },
+  {
+    "id": "athens",
+    "name": "Athens",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 17:15–34"
+    ],
+    "description": "Setting of Paul's address at the Areopagus.",
+    "aliases": [],
+    "point": [
+      23.726738,
+      37.971851
+    ],
+    "site": "Athens",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a1fe6e7/athens",
+    "alternatives": []
+  },
+  {
+    "id": "corinth",
+    "name": "Corinth",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 18:1–18",
+      "1 Corinthians 1",
+      "2 Corinthians 1"
+    ],
+    "description": "Roman colony and center of Paul's ministry.",
+    "aliases": [],
+    "point": [
+      22.878741,
+      37.905785
+    ],
+    "site": "Corinth",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a6f437a/corinth",
+    "alternatives": []
+  },
+  {
+    "id": "rome",
+    "name": "Rome",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 28:11–31",
+      "Romans 1:7"
+    ],
+    "description": "Imperial capital where Acts concludes.",
+    "aliases": [],
+    "point": [
+      12.4852,
+      41.8922
+    ],
+    "site": "Rome",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/afc8e7a/rome",
+    "alternatives": []
+  },
+  {
+    "id": "malta",
+    "name": "Malta",
+    "kind": "region",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 28:1–10"
+    ],
+    "description": "Island where Paul landed after shipwreck.",
+    "aliases": [],
+    "point": [
+      14.411732,
+      35.933464
+    ],
+    "site": "Malta",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a57835d/malta",
+    "alternatives": []
+  },
+  {
+    "id": "crete",
+    "name": "Crete",
+    "kind": "region",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 27:7–13",
+      "Titus 1:5"
+    ],
+    "description": "Island associated with Paul's voyage and Titus.",
+    "aliases": [],
+    "point": [
+      24.893333,
+      35.309722
+    ],
+    "site": "Crete",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a26aa94/crete",
+    "alternatives": []
+  },
+  {
+    "id": "patmos",
+    "name": "Patmos",
+    "kind": "region",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Revelation 1:9"
+    ],
+    "description": "Island associated with John's reception of Revelation.",
+    "aliases": [],
+    "point": [
+      26.541667,
+      37.325
+    ],
+    "site": "Patmos",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a8f60f3/patmos",
+    "alternatives": []
+  },
+  {
+    "id": "jordan-river",
+    "name": "Jordan River",
+    "kind": "physical",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "united",
+      "divided",
+      "christ"
+    ],
+    "refs": [
+      "Genesis 13:10",
+      "Joshua 3–4",
+      "2 Kings 2:6–14",
+      "Matthew 3:13"
+    ],
+    "description": "River associated with Israel's crossing and Jesus' baptism.",
+    "aliases": [
+      "Jordan"
+    ],
+    "point": [
+      35.558333,
+      31.761389
+    ],
+    "site": "Jordan River",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/ae686c9/jordan",
+    "alternatives": []
+  },
+  {
+    "id": "dead-sea",
+    "name": "Dead Sea",
+    "kind": "physical",
+    "periods": [
+      "patriarchs",
+      "conquest",
+      "divided"
+    ],
+    "refs": [
+      "Genesis 14:3",
+      "Numbers 34:3",
+      "Joshua 15:2"
+    ],
+    "description": "Salt lake south of the Jordan Valley.",
+    "aliases": [
+      "Salt Sea"
+    ],
+    "point": [
+      35.5,
+      31.5
+    ],
+    "site": "Dead Sea",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/abed304/salt-sea",
+    "alternatives": []
+  },
+  {
+    "id": "sea-of-galilee",
+    "name": "Sea of Galilee",
+    "kind": "physical",
+    "periods": [
+      "christ"
+    ],
+    "refs": [
+      "Matthew 4:18–22",
+      "Mark 4:35–41",
+      "John 6:1"
+    ],
+    "description": "Lake associated with Jesus' Galilean ministry.",
+    "aliases": [
+      "Sea of Tiberias",
+      "Gennesaret"
+    ],
+    "point": [
+      35.590033,
+      32.818906
+    ],
+    "site": "Sea of Galilee",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a562fcc/sea-of-galilee",
+    "alternatives": []
+  },
+  {
+    "id": "mount-carmel",
+    "name": "Mount Carmel",
+    "kind": "physical",
+    "periods": [
+      "divided"
+    ],
+    "refs": [
+      "1 Kings 18:19–46",
+      "2 Kings 2:25"
+    ],
+    "description": "Ridge associated with Elijah's confrontation with the prophets of Baal.",
+    "aliases": [],
+    "point": [
+      35.023333,
+      32.6725
+    ],
+    "site": "Mount Carmel",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a3e21c6/mount-carmel",
+    "alternatives": []
+  },
+  {
+    "id": "mount-hermon",
+    "name": "Mount Hermon",
+    "kind": "physical",
+    "periods": [
+      "conquest",
+      "united"
+    ],
+    "refs": [
+      "Deuteronomy 3:8–9",
+      "Psalm 133:3"
+    ],
+    "description": "Mountain on the northern boundary of the region.",
+    "aliases": [],
+    "point": [
+      35.85,
+      33.4
+    ],
+    "site": "Mount Hermon",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a341fe8/mount-hermon",
+    "alternatives": []
+  },
+  {
+    "id": "mount-of-olives",
+    "name": "Mount of Olives",
+    "kind": "physical",
+    "periods": [
+      "united",
+      "christ",
+      "church"
+    ],
+    "refs": [
+      "2 Samuel 15:30",
+      "Zechariah 14:4",
+      "Matthew 24:3",
+      "Acts 1:12"
+    ],
+    "description": "Ridge east of Jerusalem, associated with Jesus' teaching and ascension.",
+    "aliases": [],
+    "point": [
+      35.245686,
+      31.777946
+    ],
+    "site": "Mount of Olives",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ac2c4c5/mount-of-olives",
+    "alternatives": []
+  },
+  {
+    "id": "nile",
+    "name": "Nile",
+    "kind": "physical",
+    "periods": [
+      "patriarchs",
+      "exodus",
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "Genesis 41:1–3",
+      "Exodus 7:14–25",
+      "Isaiah 19:5–8"
+    ],
+    "description": "River of Egypt; pin represents part of the delta.",
+    "aliases": [],
+    "point": [
+      30.3667,
+      31.4653
+    ],
+    "site": "Nile River",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a012705/nile",
+    "alternatives": []
+  },
+  {
+    "id": "euphrates",
+    "name": "Euphrates",
+    "kind": "physical",
+    "periods": [
+      "patriarchs",
+      "united",
+      "assyrian",
+      "exile",
+      "church"
+    ],
+    "refs": [
+      "Genesis 15:18",
+      "2 Samuel 8:3",
+      "Jeremiah 46:2",
+      "Revelation 9:14"
+    ],
+    "description": "Major Mesopotamian river; representative marker.",
+    "aliases": [],
+    "point": [
+      47.442,
+      31.0043
+    ],
+    "site": "Euphrates River",
+    "certainty": "regional",
+    "source": "https://www.openbible.info/geo/ancient/a62dec4/euphrates",
+    "alternatives": []
+  },
+  {
+    "id": "riblah",
+    "name": "Riblah",
+    "kind": "city",
+    "periods": [
+      "assyrian",
+      "exile"
+    ],
+    "refs": [
+      "2 Kings 23:33",
+      "2 Kings 25:6",
+      "Jeremiah 39:5"
+    ],
+    "description": "Associated with Egypt and Babylon in Judah's final years.",
+    "aliases": [],
+    "point": [
+      36.572623,
+      34.459547
+    ],
+    "site": "Rableh",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ab2bde8/riblah-1",
+    "alternatives": []
+  },
+  {
+    "id": "en-gedi",
+    "name": "En-gedi",
+    "kind": "city",
+    "periods": [
+      "united",
+      "divided"
+    ],
+    "refs": [
+      "1 Samuel 24:1–2",
+      "2 Chronicles 20:2",
+      "Song of Solomon 1:14"
+    ],
+    "description": "Oasis on the western shore of the Dead Sea.",
+    "aliases": [
+      "Engedi",
+      "Hazazon-tamar"
+    ],
+    "point": [
+      35.383333,
+      31.45
+    ],
+    "site": "Ein Gedi",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a51df0e/engedi",
+    "alternatives": []
+  },
+  {
+    "id": "jezreel",
+    "name": "Jezreel",
+    "kind": "city",
+    "periods": [
+      "united",
+      "divided"
+    ],
+    "refs": [
+      "1 Kings 21",
+      "2 Kings 9",
+      "Hosea 1:4–5"
+    ],
+    "description": "Royal center associated with Naboth and the end of Ahab's dynasty.",
+    "aliases": [],
+    "point": [
+      35.327953,
+      32.557853
+    ],
+    "site": "Tel Yizre’el",
+    "certainty": "probable",
+    "source": "https://www.openbible.info/geo/ancient/ae0bf4a/jezreel-2",
+    "alternatives": []
+  },
+  {
+    "id": "zoan",
+    "name": "Zoan",
+    "kind": "city",
+    "periods": [
+      "exodus",
+      "assyrian"
+    ],
+    "refs": [
+      "Numbers 13:22",
+      "Psalm 78:12",
+      "Isaiah 19:11"
+    ],
+    "description": "Egyptian delta city identified with Tanis.",
+    "aliases": [
+      "Tanis"
+    ],
+    "point": [
+      31.88,
+      30.976944
+    ],
+    "site": "Tanis",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/ac31fee/zoan",
+    "alternatives": []
+  },
+  {
+    "id": "seleucia",
+    "name": "Seleucia",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 13:4"
+    ],
+    "description": "Port from which Paul and Barnabas sailed to Cyprus.",
+    "aliases": [],
+    "point": [
+      35.922,
+      36.124
+    ],
+    "site": "Seleucia Pieria",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a6d306d/seleucia",
+    "alternatives": []
+  },
+  {
+    "id": "miletus",
+    "name": "Miletus",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 20:15–38"
+    ],
+    "description": "Port where Paul met the Ephesian elders.",
+    "aliases": [],
+    "point": [
+      27.275556,
+      37.531111
+    ],
+    "site": "Miletus",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a55027d/miletus",
+    "alternatives": []
+  },
+  {
+    "id": "syracuse",
+    "name": "Syracuse",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 28:12"
+    ],
+    "description": "Sicilian port visited on the journey to Rome.",
+    "aliases": [],
+    "point": [
+      15.293056,
+      37.063889
+    ],
+    "site": "Syracuse",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/a1e3697/syracuse",
+    "alternatives": []
+  },
+  {
+    "id": "fair-havens",
+    "name": "Fair Havens",
+    "kind": "city",
+    "periods": [
+      "church"
+    ],
+    "refs": [
+      "Acts 27:8"
+    ],
+    "description": "Cretan anchorage on Paul's voyage to Rome.",
+    "aliases": [],
+    "point": [
+      24.800306,
+      34.929694
+    ],
+    "site": "Kaloi Limenes",
+    "certainty": "established",
+    "source": "https://www.openbible.info/geo/ancient/aae626a/fair-havens",
+    "alternatives": []
+  },
+  {
+    "id": "sodom",
+    "name": "Sodom",
+    "kind": "city",
+    "periods": [
+      "patriarchs"
+    ],
+    "refs": [
+      "Genesis 13:10–13",
+      "Genesis 19"
+    ],
+    "description": "Archaeological location unresolved; marker indicates only one proposed area.",
+    "aliases": [],
+    "point": [
+      35.449223,
+      31.20849
+    ],
+    "site": "south of the Lisan",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/a0aa664/sodom",
+    "alternatives": [
+      {
+        "site": "Bab edh Dhra",
+        "point": [
+          35.523005,
+          31.248729
+        ]
+      },
+      {
+        "site": "north of the Dead Sea",
+        "point": [
+          35.595278,
+          31.795
+        ]
+      },
+      {
+        "site": "Tall el Hammam",
+        "point": [
+          35.67368,
+          31.84018
+        ]
+      }
+    ]
+  },
+  {
+    "id": "ai",
+    "name": "Ai",
+    "kind": "city",
+    "periods": [
+      "patriarchs",
+      "conquest"
+    ],
+    "refs": [
+      "Genesis 12:8",
+      "Joshua 7–8"
+    ],
+    "description": "Location disputed; et-Tell is one proposed identification.",
+    "aliases": [],
+    "point": [
+      35.261111,
+      31.916944
+    ],
+    "site": "Et Tell",
+    "certainty": "disputed",
+    "source": "https://www.openbible.info/geo/ancient/a7e13e1/ai-1",
+    "alternatives": [
+      {
+        "site": "Khirbet el Maqatir",
+        "point": [
+          35.2496,
+          31.91476
+        ]
+      },
+      {
+        "site": "Khirbet Nisieh",
+        "point": [
+          35.228619,
+          31.897515
+        ]
+      },
+      {
+        "site": "Khirbet Haiyan",
+        "point": [
+          35.270379,
+          31.905169
+        ]
+      }
+    ]
+  }
+]

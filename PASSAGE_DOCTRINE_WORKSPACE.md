@@ -1,5 +1,7 @@
 # Passage-centered study and evidence-aware Doctrine Check
 
+> Historical implementation notes for PR #20, now released. The evidence-first default described below was superseded by the three assessment levels in [DOCTRINE_ASSESSMENT_MODES.md](DOCTRINE_ASSESSMENT_MODES.md) in v1.36.0.
+
 ## Review scope
 
 Based on main at 05e3ba7 (v1.35.1). No deployment, production database changes, publishing of functions, remote pushes, or version bump are included. The current Modern Heritage style, button-controlled sidebar, existing routes, and private Notebook/reader ownership model are retained.

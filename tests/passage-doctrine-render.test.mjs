@@ -15,7 +15,7 @@ test('mocked passage and evidence components render actionable links, labels and
   try {
     const { default:PassageConnections } = await vite.ssrLoadModule('/src/components/PassageConnections.jsx')
     const { AuthContext } = await vite.ssrLoadModule('/src/App.jsx')
-    const { EvidenceFindings, EvidenceFields, FrameworkDescription } = await vite.ssrLoadModule('/src/components/DoctrineEvidence.jsx')
+    const { EvidenceFindings, EvidenceFields, FrameworkDescription, AssessmentModePicker, SupportingSource } = await vite.ssrLoadModule('/src/components/DoctrineEvidence.jsx')
     const connections={
       notes:[{id:'n',title:'Note on love',ref:'John 3:16'}],
       mentionedNotes:[],sermons:[{id:'s',title:'Sermon on love'}],sessions:[],
@@ -39,6 +39,18 @@ test('mocked passage and evidence components render actionable links, labels and
     ]}}))
     const {document:reportDoc}=parseHTML("<html><body>"+report+"</body></html>")
     for(const text of ['Core evangelical findings','Baptist perspective & evangelical distinctives','Direct quotation from assessed material','External supporting sources','AI interpretation / inference','Missing or insufficient evidence','He rose.','p. 10','Reader citation','Limited excerpt']) assert.ok(reportDoc.body.textContent.includes(text),text)
+    const modeMarkup=renderToStaticMarkup(h(AssessmentModePicker,{onChange(){}}))
+    const {document:modeDoc}=parseHTML("<html><body>"+modeMarkup+"</body></html>")
+    assert.equal(modeDoc.querySelectorAll('input[type=radio]').length,3)
+    assert.ok(modeDoc.querySelector('input[value=quick][checked]'))
+    assert.match(modeDoc.body.textContent,/Research Check/)
+    assert.match(modeDoc.body.textContent,/Textual Analysis/)
+    const citationMarkup=renderToStaticMarkup(h(SupportingSource,{source:{citation:'Publisher',excerpt:'Web snippet',url:'https://example.com/book',provenance:'web-search'}}))
+    const {document:sourceDoc}=parseHTML("<html><body>"+citationMarkup+"</body></html>")
+    assert.equal(sourceDoc.querySelector('a').getAttribute('href'),'https://example.com/book')
+    assert.match(sourceDoc.body.textContent,/Retrieved public web snippet/)
+    const unsafe=renderToStaticMarkup(h(SupportingSource,{source:{citation:'Unsafe',excerpt:'Text',url:'javascript:alert(1)',provenance:'web-search'}}))
+    assert.doesNotMatch(unsafe,/href=/)
     const fields=renderToStaticMarkup(h(React.Fragment,null,h(FrameworkDescription),h(EvidenceFields,{value:{},onChange(){}})))
     const {document:form}=parseHTML("<html><body>"+fields+"</body></html>")
     assert.ok(form.querySelector('textarea#evidence-excerpt'))

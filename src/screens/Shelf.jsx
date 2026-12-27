@@ -76,7 +76,7 @@ export default function Shelf() {
     try {
       const [bookResult, checkResult] = await Promise.all([
         supabase.from('books').select('*,book_files(id)').eq('user_id',user.id).eq('format','print').order('title'),
-        supabase.from('theology_checks').select('id, isbn, verdict, created_at').eq('kind','book').not('isbn','is',null).order('created_at',{ascending:false}),
+        supabase.from('theology_checks').select('id, isbn, verdict, created_at, assessment_provisional:assessment_details->>provisional').eq('kind','book').not('isbn','is',null).order('created_at',{ascending:false}),
       ])
       if (bookResult.error) throw bookResult.error
       setBooks(bookResult.data || [])

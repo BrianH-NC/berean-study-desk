@@ -96,3 +96,16 @@
 .doctrine-followup-evidence{margin-top:10px;font-size:13px;overflow-wrap:anywhere}
 .doctrine-followup-evidence dt{font-weight:600;margin-top:8px}
 .doctrine-followup-evidence dd{margin-left:0}
+
+/* Assessment level is an accessible, responsive radio group; Quick stays default. */
+.doctrine-mode-picker{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;padding:0;margin:8px 0;min-width:0}
+.doctrine-mode-picker legend{font-weight:600;margin-bottom:6px;font-size:13px}
+.doctrine-mode-option{display:flex;align-items:flex-start;gap:8px;border:1px solid var(--bsd-border);border-radius:8px;padding:10px;background:var(--bsd-surface,var(--color-bg));cursor:pointer;min-width:0}
+.doctrine-mode-option.selected{border-color:var(--color-accent);box-shadow:0 0 0 1px var(--color-accent)}
+.doctrine-mode-option input{flex:none;margin-top:4px;accent-color:var(--color-accent)}
+.doctrine-mode-option small{display:block;line-height:1.4;margin-top:4px;color:var(--bsd-muted)}
+.doctrine-mode-option strong{font-size:13px}
+.doctrine-report-columns .doctrine-mode-picker{grid-template-columns:1fr}
+.doctrine-mode-report{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.doctrine-mode-report p{flex-basis:100%;margin:.3em 0}
+@media(max-width:650px){.doctrine-mode-picker{grid-template-columns:1fr}.doctrine-mode-option{padding:10px 12px}}

@@ -22,6 +22,9 @@ test('releases are listed newest first with unique semantic versions and known k
 test('package.json version matches the latest release', () => {
   const pkg = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url)))
   assert.equal(pkg.version, APP_VERSION)
+  const lock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url)))
+  assert.equal(lock.version, APP_VERSION)
+  assert.equal(lock.packages[''].version, APP_VERSION)
 })
 
 test('the update dot shows until the current version is viewed, per account', () => {

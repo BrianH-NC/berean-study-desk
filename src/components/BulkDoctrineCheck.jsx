@@ -1,3 +1,4 @@
+import { assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { runBookCheck } from '../lib/theologyCheck'
@@ -26,7 +27,7 @@ export default function BulkDoctrineCheck({ books, rules, checks, onDone, onClos
     const worker = async () => {
       while (list.length && !stopRef.current) {
         const book = list.shift()
-        try { const r = await runBookCheck(book); setResults(rs => [...rs, { book, verdict: r.verdict, id: r.id }]) }
+        try { const r = await runBookCheck(book); setResults(rs => [...rs, { book, verdict: assessmentVerdictLabel(r), id: r.id }]) }
         catch (e) { setResults(rs => [...rs, { book, error: e.message }]) }
       }
     }

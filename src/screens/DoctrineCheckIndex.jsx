@@ -1,5 +1,5 @@
-import { assessmentContext, frameworkLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
-import { FrameworkDescription, EvidenceFields } from '../components/DoctrineEvidence'
+import { assessmentContext, frameworkLabel, assessmentModeLabel, assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
+import { FrameworkDescription, EvidenceFields, AssessmentModePicker } from '../components/DoctrineEvidence'
 import CreatePanel from '../components/CreatePanel'
 import FindMissingCovers from '../components/FindMissingCovers'
 import { useAuth } from '../App'
@@ -34,7 +34,9 @@ function verdictBucket(verdict) {
 export default function DoctrineCheckIndex() {
   useEffect(() => { preloadBarcodeReaderWhenIdle() }, [])
   const navigate = useNavigate()
-  const topicContext = useLocation().state?.topicContext
+  const location = useLocation()
+  const topicContext = location.state?.topicContext
+  const prefill = location.state?.assessmentSubject
   const user = useAuth()
   const [library, setLibrary] = useState([])
   useEffect(() => { let active = true; loadCheckLibrary(user.id).then(books => { if (active) setLibrary(books) }).catch(() => {}); return () => { active = false } }, [user.id])
@@ -48,11 +50,12 @@ export default function DoctrineCheckIndex() {
   const [unchecked, setUnchecked] = useState(null)
   const [checkingIsbn, setCheckingIsbn] = useState(null) // isbn currently being checked from the shelf panel
 
-  const [subjectKind, setSubjectKind] = useState('book')
-  const [title, setTitle] = useState('')
-  const [authors, setAuthors] = useState('')
-  const [isbn, setIsbn] = useState('')
-  const [name, setName] = useState('')
+  const [subjectKind, setSubjectKind] = useState(prefill?.kind || 'book')
+  const [title, setTitle] = useState(prefill?.title || '')
+  const [authors, setAuthors] = useState(prefill?.authors || '')
+  const [isbn, setIsbn] = useState(prefill?.isbn || '')
+  const [name, setName] = useState(prefill?.name || '')
+  const [mode, setMode] = useState(location.state?.assessmentMode || 'quick')
   const [evidence, setEvidence] = useState({})
   const [running, setRunning] = useState(false)
   const [runError, setRunError] = useState('')
@@ -180,7 +183,8 @@ export default function DoctrineCheckIndex() {
         subjectKind === 'book'
           ? { kind: 'book', title: title.trim(), authors: authors.trim(), isbn: isbn.trim() || null }
           : { kind: 'person', name: name.trim() }
-      const { id } = await runCheck({...subject,evidence}, {topicFocus:topicContext})
+      if (mode==='textual' && !evidence.excerpt?.trim()) throw new Error('Add an excerpt for Textual Analysis, or choose Quick Check or Research Check.')
+      const { id } = await runCheck({...subject,mode,...(mode==='textual'?{evidence}:{})}, {topicFocus:topicContext})
       navigate(`/checks/${id}`)
     } catch (err) {
       if(err.savedId)navigate(`/checks/${err.savedId}`,{state:{notice:err.message}});else setRunError(err.message)
@@ -278,7 +282,7 @@ export default function DoctrineCheckIndex() {
         onScanAgain={() => setShowScanner(true)} onTypeDetails={typeScannedDetails} onClose={() => setScanned(null)} />}
 
       {/* New check card */}
-      <CreatePanel title="Check a book or teacher" editing={!!topicContext} defaultOpen>
+      <CreatePanel title="Check a book or teacher" editing={!!topicContext || !!prefill} defaultOpen>
       <div className="card mb-5 doctrine-new-check" style={{ background: 'var(--color-accent-100)', padding: '18px 20px' }}>
         <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
           <div className="seg self-start">
@@ -337,14 +341,15 @@ export default function DoctrineCheckIndex() {
               <input id="chk-name" className="input" value={name} onChange={(e) => setName(e.target.value)} required />
             </div>
           )}
-          <EvidenceFields value={evidence} onChange={setEvidence} disabled={running}/>
-          <button type="submit" className="btn btn-primary" disabled={running}>
+          <AssessmentModePicker value={mode} onChange={setMode} disabled={running}/>
+          {mode==='textual'&&<EvidenceFields value={evidence} onChange={setEvidence} disabled={running} expanded/>}
+          <button type="submit" className="btn btn-primary" disabled={running || (mode==='textual'&&!evidence.excerpt?.trim())}>
             {running ? (
               <>
                 <Loader2 size={14} strokeWidth={2.75} className="animate-spin" /> Checking…
               </>
             ) : (
-              'Run Doctrine Check'
+              mode==='research'?'Run Research Check':mode==='textual'?'Run Textual Analysis':'Run Quick Check'
             )}
           </button>
         </form>
@@ -562,15 +567,15 @@ export default function DoctrineCheckIndex() {
                       )}
                       <div>
                         <div className="doctrine-subject-title">{c.title || c.name}</div>{findCheckBook(c, library) && <span className="card-meta" style={{color: 'var(--bsd-forest)'}}>In your library</span>}
-                        {c.kind === 'book' && c.authors && <div className="card-meta">{c.authors}</div>}<div className="card-meta">{frameworkLabel(c)}</div>{c.assessment_details?.findings?.some(f=>f.topic==='baptism'&&f.status==='distinctive')&&<span className="tag tag-neutral">Baptism distinctive</span>}{c.assessment_details?.findings?.some(f=>f.topic==='polity'&&f.status==='distinctive')&&<span className="tag tag-neutral">Polity distinctive</span>}
+                        {c.kind === 'book' && c.authors && <div className="card-meta">{c.authors}</div>}<div className="card-meta">{frameworkLabel(c)} · {assessmentModeLabel(c)}</div>{c.assessment_details?.findings?.some(f=>f.topic==='baptism'&&f.status==='distinctive')&&<span className="tag tag-neutral">Baptism distinctive</span>}{c.assessment_details?.findings?.some(f=>f.topic==='polity'&&f.status==='distinctive')&&<span className="tag tag-neutral">Polity distinctive</span>}
                       </div>
                     </div>
                   </td>
                   <td style={{ textTransform: 'capitalize' }}>{c.kind}</td>
                   <td>
-                    <span className={`tag doctrine-list-verdict ${verdictClass(c.verdict)}`} title={c.verdict || 'Unable to Assess'} aria-label={c.verdict || 'Unable to Assess'}>
+                    <span className={`tag doctrine-list-verdict ${verdictClass(c.verdict)}`} title={assessmentVerdictLabel(c)} aria-label={assessmentVerdictLabel(c)}>
                       <VerdictIcon size={12} strokeWidth={2.75} />
-                      {c.verdict?.startsWith('Baptism') ? 'Distinctive' : c.verdict || 'Unable to Assess'}
+                      {c.verdict?.startsWith('Baptism') ? 'Distinctive' : assessmentVerdictLabel(c)}
                     </span>
                   </td>
                   <td className="card-meta">{new Date(c.created_at).toLocaleDateString()}</td>

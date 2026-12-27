@@ -9,8 +9,10 @@
 
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { FRAMEWORK, evidenceInput, normalizeAssessment, normalizeFollowup } from "../_shared/doctrineFramework.js";
-import { evidencePrompt, followupPrompt } from "../_shared/doctrinePrompts.js";
+import { FRAMEWORK, ASSESSMENT_VERSION, ASSESSMENT_MODES, evidenceInput, normalizeAssessment, normalizeModeAssessment, normalizeFollowup } from "../_shared/doctrineFramework.js";
+import { evidencePrompt, modeAssessmentPrompt, followupPrompt } from "../_shared/doctrinePrompts.js";
+
+import { collectResearchCitations, researchPrompt, RESEARCH_TOOL } from "../_shared/doctrineResearch.js";
 
 const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
@@ -39,9 +41,10 @@ async function getAuthedUser(req: Request) {
   return data.user;
 }
 
-async function callClaude(prompt: string, maxTokens: number) {
+async function callClaudeMessage(prompt: string, maxTokens: number, research = false) {
   const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
+    signal: AbortSignal.timeout(research ? 85000 : 60000),
     headers: {
       "Content-Type": "application/json",
       "x-api-key": ANTHROPIC_API_KEY as string,
@@ -51,6 +54,7 @@ async function callClaude(prompt: string, maxTokens: number) {
       model: "claude-sonnet-4-6",
       max_tokens: maxTokens,
       messages: [{ role: "user", content: prompt }],
+      ...(research ? { tools: [RESEARCH_TOOL] } : {}),
     }),
   });
 
@@ -59,7 +63,11 @@ async function callClaude(prompt: string, maxTokens: number) {
     throw new Error(`Anthropic API error: ${errText}`);
   }
 
-  const data = await anthropicRes.json();
+  return await anthropicRes.json();
+}
+
+async function callClaude(prompt: string, maxTokens: number) {
+  const data = await callClaudeMessage(prompt, maxTokens);
   const textBlocks = (data.content || [])
     .filter((b: { type: string }) => b.type === "text")
     .map((b: { text: string }) => b.text);
@@ -93,19 +101,47 @@ Deno.serve(async (req) => {
     // New version is explicit so older frontend clients cannot save a new
     // verdict without recording its framework. Deploy function before frontend.
     if ((action === "assess" || action === "compareConfession") && body.framework === FRAMEWORK) {
-      const { kind, title, authors, name, description } = body;
+      const { kind, title, authors, name, description, isbn } = body;
       if (kind !== "book" && kind !== "person") {
         return new Response(JSON.stringify({ error: "kind must be 'book' or 'person'" }), { status: 400, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
       }
       const material = evidenceInput(body.evidence);
       const comparison = action === "compareConfession" ? { name: String(body.confessionName || "1689 London Baptist Confession").slice(0, 200), wideScope: body.wideScope !== false } : null;
-      const prompt = evidencePrompt({ kind, title, authors, name, description }, material, comparison);
+      // V1 clients retain their original evidence-first behavior during a rolling
+      // deploy. V2 is explicit so new clients never save a mislabelled result.
+      const versioned = body.assessmentVersion === ASSESSMENT_VERSION;
+      const requestedMode = versioned ? (body.mode || "quick") : "textual";
+      if (!ASSESSMENT_MODES.some(m => m.id === requestedMode)) {
+        return new Response(JSON.stringify({ error: "Unknown assessment mode." }), { status: 400, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+      }
+      if (versioned && requestedMode === "textual" && !material.excerpt) {
+        return new Response(JSON.stringify({ error: "Textual Analysis needs an excerpt. Use Quick Check or Research Check for a book you do not have." }), { status: 400, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+      }
+      const metadata = { kind, title, authors, name, description, isbn };
+      const subject = Object.fromEntries(Object.entries(metadata).map(([key,value]) => [key, typeof value === "string" ? value.slice(0, key === "description" ? 3000 : 400) : undefined]));
+      let researchSources = [];
+      let researchStatus = "";
+      let mode = requestedMode;
+      if (requestedMode === "research") {
+        try {
+          const search = await callClaudeMessage(researchPrompt(subject), 2000, true);
+          researchSources = collectResearchCitations([search]);
+          researchStatus = researchSources.length ? "cited-sources" : search.stop_reason === "pause_turn" ? "search-incomplete" : "no-citations";
+        } catch {
+          researchStatus = "search-unavailable";
+        }
+        if (!researchSources.length) mode = "quick";
+      }
+      const prompt = mode === "textual" ? evidencePrompt(subject, material, comparison) : modeAssessmentPrompt(subject, mode, researchSources, comparison);
       const raw = await callClaude(prompt, 5000);
       let result;
       try { result = JSON.parse(raw.replace(/^```json\s*|```$/g, "").trim()); }
       catch { return new Response(JSON.stringify({ error: "Could not parse evidence assessment; no report was saved." }), { status: 502, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } }); }
       if (!Array.isArray(result?.findings)) return new Response(JSON.stringify({ error: "Invalid evidence assessment; no report was saved." }), { status: 502, headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
-      return new Response(JSON.stringify(normalizeAssessment(result, material, { comparisonName: comparison?.name || "" })), { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
+      const normalized = versioned
+        ? normalizeModeAssessment(result, material, { mode, requestedMode, researchStatus, researchSources, comparisonName: comparison?.name || "" })
+        : normalizeAssessment(result, material, { comparisonName: comparison?.name || "" });
+      return new Response(JSON.stringify(normalized), { headers: { ...CORS_HEADERS, "Content-Type": "application/json" } });
     }
 
     // A stale frontend cannot persist the framework/evidence metadata.

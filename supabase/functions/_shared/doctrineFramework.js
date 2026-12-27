@@ -110,7 +110,7 @@ export function assessmentContext(row) {
 export function materialFromReport(row) {
   const findings = row?.assessment_details?.findings || []
   const quotes = [...new Map(findings.flatMap(f => f.quotes || []).map(q => [q.text, q])).values()]
-  const sources = [...new Map(findings.flatMap(f => f.sources || []).map(q => [q.excerpt, q])).values()]
+  const sources = [...new Map(findings.flatMap(f => f.sources || []).filter(q => !q.url).map(q => [q.excerpt, q])).values()]
   return { excerpt: quotes.map(q => q.text).join('\n[[excerpt boundary]]\n'), location: quotes[0]?.location || '', externalExcerpt: sources.map(s => s.excerpt).join('\n[[excerpt boundary]]\n'), externalCitation: sources[0]?.citation || '' }
 }
 
@@ -125,4 +125,85 @@ export function normalizeFollowup(raw, context) {
   const quotes = chosen.flatMap(f=>Array.isArray(f?.quotes)?f.quotes:[])
   const sources = chosen.flatMap(f=>Array.isArray(f?.sources)?f.sources:[])
   return { answer, evidenceMode:'recorded-context-only', evidence: { quotes, sources, gap: text(raw.evidenceGap) || 'No additional source material was retrieved.' } }
+}
+
+// The theological framework is unchanged. The newer assessment contract records
+// the method independently, so v1 evidence-first and older BFM reports keep their
+// original semantics. Old clients can still request the strict v1 contract.
+export const ASSESSMENT_VERSION = 2
+export const ASSESSMENT_MODES = [
+  { id: 'quick', label: 'Quick Check', description: 'AI interpretation of known teachings. Fast, no excerpts required.' },
+  { id: 'research', label: 'Research Check', description: 'Search public sources for the book or author, with citations. Uses additional AI/search credits.' },
+  { id: 'textual', label: 'Textual Analysis', description: 'Evaluate a passage you supply, with literal quote matching.' },
+]
+export const MODE_EVIDENCE_EXPLANATION = 'Quick Check uses AI background knowledge, not source access. Research Check may retrieve public source snippets; citations support only the material actually returned. Textual Analysis matches reader-supplied quotations. External context is not a direct quotation from the assessed work. Missing evidence is never proof of error.'
+export const modeLabel = mode => ASSESSMENT_MODES.find(m => m.id === mode)?.label || 'Evidence-first assessment (original)'
+export function assessmentModeLabel(row) {
+  if (!isNewAssessment(row)) return row?.assessment_details?.framework ? 'Recorded assessment (original framework)' : 'Historical BFM assessment'
+  const d = row.assessment_details
+  return d.assessmentVersion === ASSESSMENT_VERSION ? modeLabel(d.mode) : 'Evidence-first assessment (original)'
+}
+export function assessmentVerdictLabel(row) {
+  const verdict = row?.verdict || 'Unable to Assess'
+  const provisional = row?.assessment_details?.provisional === true || row?.assessment_provisional === 'true' || row?.assessment_provisional === true
+  return provisional && !verdict.startsWith('Unable') ? verdict + ' · Preliminary' : verdict
+}
+
+// Quick/Research findings can inform a purchasing decision without a transcript.
+// Never convert silence, low recognition, or a fabricated source into a finding.
+export function normalizeModeAssessment(raw, supplied, { mode = 'quick', requestedMode = mode, researchStatus = '', researchSources = [], comparisonName = '' } = {}) {
+  if (mode === 'textual') {
+    const result = normalizeAssessment(raw, supplied, { comparisonName })
+    result.details = { ...result.details, assessmentVersion: ASSESSMENT_VERSION, mode, requestedMode, provisional: false }
+    return result
+  }
+  const available = new Map((mode === 'research' ? researchSources : []).map(source => [source.id, source]))
+  const findings = []
+  for (const item of (Array.isArray(raw?.findings) ? raw.findings.slice(0, 18) : [])) {
+    if (!item || typeof item !== 'object') continue
+    const topic = comparisonName ? 'comparison' : item.topic
+    if (!comparisonName && !topLevelTopics.has(topic)) continue
+    const claim = text(item.claim)
+    if (!claim) continue
+    const interpretation = text(item.interpretation)
+    const explanation = text(item.evidenceExplanation)
+    const sources = [...new Set(Array.isArray(item.sourceIds) ? item.sourceIds : [])].slice(0, 4).map(id => available.get(id)).filter(Boolean)
+    let status = statusSet.has(item.status) ? item.status : 'insufficient'
+    const identityKnown = item.knowledgeConfidence === 'medium' || item.knowledgeConfidence === 'high'
+    const researched = sources.length > 0 && !!explanation
+    // Sources alone are not a claim: only accept a finding if the response
+    // explains the connection, or it makes a specific identified AI inference.
+    const interpretable = identityKnown && !!interpretation
+    if ((!researched && !interpretable) || !interpretation) status = 'insufficient'
+    if (status !== 'insufficient' && (DISTINCTIVE_TOPICS.includes(topic) || topic === 'origins')) status = 'distinctive'
+    else if (status === 'distinctive') status = 'insufficient'
+    const basis = status === 'insufficient' ? 'insufficient' : researched ? 'research' : 'ai'
+    const evidenceGap = [text(item.evidenceGap),
+      basis === 'ai' ? 'AI background knowledge only; no source directly verified for this finding.' : '',
+      basis === 'insufficient' ? 'The subject’s position is not established by the available information.' : '',
+      basis === 'research' ? 'Public source snippets do not establish the contents of the entire work.' : '',
+    ].filter(Boolean).join(' ')
+    findings.push({ topic, claim, status, basis, quotes: [], sources: researched ? sources.map(({id: _id, ...source}) => source) : [],
+      interpretation, evidenceExplanation: researched ? explanation : '', evidenceGap })
+  }
+  if (!comparisonName) for (const topic of ['baptism', 'polity']) {
+    if (!findings.some(f => f.topic === topic)) findings.push({ topic, status: 'insufficient', basis: 'insufficient', claim: 'Position not established by the available information.', quotes: [], sources: [], interpretation: '', evidenceExplanation: '', evidenceGap: 'No reliable subject-specific information was available.' })
+  }
+  const core = findings.filter(f => comparisonName || CORE_TOPICS.includes(f.topic))
+  const verdict = core.some(f => f.status === 'concern') ? 'Concern' : core.some(f => f.status === 'caution') ? 'Caution' : core.some(f => f.status === 'alignment') ? 'Sound' : 'Unable to Assess'
+  const usingResearch = mode === 'research' && findings.some(f => f.sources.length > 0 && f.status !== 'insufficient')
+  const effectiveMode = usingResearch ? 'research' : 'quick'
+  const basisMessage = usingResearch ? 'Public research snippets and AI interpretation; the complete work was not examined.' : 'AI background knowledge only; no direct access to the work or verified external research.'
+  const summaryFindings = core.filter(f => f.status === (verdict === 'Concern' ? 'concern' : verdict === 'Caution' ? 'caution' : 'alignment')).slice(0, 2)
+  const summary = verdict === 'Unable to Assess'
+    ? 'There is not enough reliable subject-specific information for a preliminary verdict. Missing information is not doctrinal error.'
+    : 'Preliminary ' + verdict.toLowerCase() + ' assessment. ' + summaryFindings.map(f => f.claim.replace(/[.?!]+$/, '')).join(' · ') + '. Review the basis and limitations below.'
+  const confidence = verdict === 'Unable to Assess' ? 'Low' : usingResearch && core.some(f => f.basis === 'research') ? 'Medium' : raw?.confidence === 'medium' && core.filter(f => f.status !== 'insufficient').length >= 2 ? 'Medium' : 'Low'
+  const details = { framework: FRAMEWORK, assessmentVersion: ASSESSMENT_VERSION, mode: effectiveMode, requestedMode, provisional: true,
+    scope: comparisonName ? 'comparison' : 'core', ...(comparisonName ? { comparisonName } : {}), findings,
+    sourceAccess: basisMessage, ...(requestedMode === 'research' ? { researchStatus: usingResearch ? 'cited-sources' : researchStatus==='cited-sources'?'no-relevant-citations':researchStatus || 'no-relevant-citations' } : {}) }
+  return { verdict, summary, strengths: core.filter(f => f.status === 'alignment').map(f => f.claim), concerns: core.filter(f => ['concern','caution'].includes(f.status)).map(f => f.claim),
+    denominationalNote: null, confidence, confidenceNote: basisMessage + ' Confidence reflects the limited assessment, not certainty of doctrinal correctness.',
+    creationView: ['Young-Earth Creationist','Old-Earth Creationist','Intelligent Design','Evolution','Theistic Evolutionist'].includes(raw?.creationView) && findings.some(f => f.topic === 'origins' && f.status === 'distinctive') ? raw.creationView : 'Not Addressed / Unclear',
+    alternativeSuggestion: null, details }
 }

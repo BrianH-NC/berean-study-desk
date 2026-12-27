@@ -4,6 +4,14 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.37.1',
+    date: '2026-12-27',
+    title: 'Imported study tables keep their rows',
+    changes: [
+      { kind: 'fixed', text: 'Wrapped lines in a study PDF now stay inside the correct table cells and rows. Re-read imported on Studies repairs existing imports from the original Reading Edition while retaining your answers and attached PDFs.' },
+    ],
+  },
+  {
     version: '1.37.0',
     date: '2026-12-27',
     title: 'Study Sessions are back on the Study Desk',

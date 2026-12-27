@@ -180,3 +180,65 @@ test('an empty decorative cover frame does not create a picture', () => {
   pages[0].drawings = [{ x0: 39, y0: 240, x1: 357, y1: 420, curved: true }]
   assert.equal(parseStudyPages(pages).content.cover.region, undefined)
 })
+
+function tablePages(items, drawings) {
+  const pages = workbookPages()
+  const p = pages[1]
+  p.items = p.items.filter(it => it.y < 200 || it.y > 575)
+  p.items.push(...items, item('Body text remains outside the table and is not a row.', 'Merriweather-Regular', 10.3, 39, 410, 300))
+  // Real study pages have far more body text than table text.
+  for (let y = 435; y <= 550; y += 15) p.items.push(item('A long body paragraph, included so that the regular body font remains the most common style.', 'Merriweather-Regular', 10.3, 39, y, 300))
+  p.drawings = drawings
+  return pages
+}
+const tableCell = (text, x, y, bold = false, w) => item(text, bold ? 'Lato-Bold' : 'Lato-Regular', 9.5, x, y, w)
+const band = (y0, y1) => ({ x0: 39, y0, x1: 357, y1, curved: false })
+const tablesIn = pages => parseStudyPages(pages).content.sections.flatMap(s => s.blocks.filter(b => b.type === 'table'))
+
+test('filled PDF row bands keep wrapped comparison cells together, including one-sided wraps', () => {
+  const cells = [
+    tableCell('Kings', 45, 223, true), tableCell('Chronicles', 194, 223, true),
+    tableCell('Identifies him as Azariah; age and', 45, 243, false, 136), tableCell('Identifies him as Uzziah; same age and', 194, 243, false, 151),
+    tableCell('reign', 45, 255), tableCell('length of reign', 194, 255),
+    tableCell('Commends his conduct; retains', 45, 275, false, 135), tableCell('Commends his conduct; emphasizes', 194, 275, false, 150),
+    tableCell('high-place qualification', 45, 287), tableCell('seeking God', 194, 287),
+    tableCell('Notes Jotham’s governing role', 45, 307, false, 132), tableCell('Notes Jotham’s role and exclusion', 194, 307, false, 145),
+    tableCell('from the LORD’s house', 194, 319),
+    tableCell('Burial in the city of David', 45, 339), tableCell('Burial in royal burial field', 194, 339),
+  ]
+  const pages = tablePages(cells, [band(210, 230), band(230, 262), band(262, 294), band(294, 326), band(326, 346)])
+  const [table] = tablesIn(pages)
+  assert.deepEqual(table, { type: 'table', header: ['Kings', 'Chronicles'], rows: [
+    ['Identifies him as Azariah; age and reign', 'Identifies him as Uzziah; same age and length of reign'],
+    ['Commends his conduct; retains high-place qualification', 'Commends his conduct; emphasizes seeking God'],
+    ['Notes Jotham’s governing role', 'Notes Jotham’s role and exclusion from the LORD’s house'],
+    ['Burial in the city of David', 'Burial in royal burial field'],
+  ] })
+  assert.ok(parseStudyPages(pages).content.sections[0].blocks.some(b => b.text === 'Body text remains outside the table and is not a row.'))
+})
+
+test('horizontal rules preserve multi-line headers, three columns, and intentionally blank cells', () => {
+  const cells = [
+    tableCell('First', 45, 223, true), tableCell('Second', 148, 223, true), tableCell('Third', 247, 223, true),
+    tableCell('column', 148, 235, true), tableCell('column', 247, 235, true),
+    tableCell('A', 45, 255), tableCell('B first', 148, 255), tableCell('C first', 247, 255),
+    tableCell('B second', 148, 267), tableCell('C second', 247, 267),
+    tableCell('D', 45, 287), tableCell('F', 247, 287),
+  ]
+  // A separate ruling after the table does not become a blank row.
+  const [table] = tablesIn(tablePages(cells, [210, 242, 274, 294, 315].map(y => band(y, y))))
+  assert.deepEqual(table.header, ['First', 'Second column', 'Third column'])
+  assert.deepEqual(table.rows, [['A', 'B first B second', 'C first C second'], ['D', '', 'F']])
+})
+
+test('a borderless table uses clearly different line and row spacing, not every baseline as a row', () => {
+  const cells = [
+    tableCell('First', 45, 223, true), tableCell('Second', 194, 223, true),
+    tableCell('a long', 45, 243), tableCell('one long', 194, 243),
+    tableCell('entry', 45, 255), tableCell('entry', 194, 255),
+    tableCell('new', 45, 275), tableCell('another', 194, 275),
+  ]
+  const [table] = tablesIn(tablePages(cells, []))
+  assert.deepEqual(table.header, ['First', 'Second'])
+  assert.deepEqual(table.rows, [['a long entry', 'one long entry'], ['new', 'another']])
+})

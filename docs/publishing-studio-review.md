@@ -1,7 +1,7 @@
 # Publishing Studio v1.43.0 review
 ## Review workflow
 1. Studies → Publishing Studio. Existing study library, PDFs and responses are unchanged.
-2. Choose a series, plan a manuscript or use **Copy existing study**. A copy is a new record. Review imported text against the original PDF.
+2. Create or choose a series, plan a manuscript or use **Copy existing study**. A copy is a new record. Review imported text against the original PDF.
 3. Edit and reorder sections/blocks; preview live Scripture/footnotes; save a named revision. Auto-save is optimistic; unsaved device recovery copies never overwrite a different cloud revision.
 4. Select sources in Research, including original Notes, Study Sessions/Inductive Study findings, projects, books, and curated Atlas and Character records. Source copies are explicit; no original record is edited. Manual bibliography entries and source-verified checkboxes are available.
 5. AI review is opt-in, authenticated, limited to the selected section or a bounded manuscript excerpt, optional citation list and standards. Claude does not browse or verify sources. No automatic edits; remove inserted unverified editorial notes before finalizing. Claude costs apply only to explicit requests. Curated Character Explorer AI portraits may be reused as art, or upload your own/generated artwork; no separate general-purpose image-generation endpoint is deployed.

@@ -17,6 +17,7 @@ test('Publishing Studio renders dashboard and actual editor, research, AI, publi
    export const useAuth=()=>({id:'fixture-owner'})
    const se={id:'series',title:'Rival Gods',template:'workbook',standards:'Read Scripture'}
    export const listSeries=async()=>[se]
+   export const saveSeries=async(uid,row,input)=>({...input,id:'new-series'})
    const st={id:'original',title:'The Fallen Idol',series_id:'series',status:'ready',content:{sections:[{id:'s',title:'Historical Background',status:'done',blocks:[{type:'p',text:'Read 1 Samuel 5:1–5.'}]}]}}
    export const listStudies=async()=>[st]
    export const getStudy=async()=>st
@@ -60,7 +61,7 @@ test('Publishing Studio renders dashboard and actual editor, research, AI, publi
   try{
    await act(async()=>root.render(mount('/studies/studio')))
    assert.match(host.textContent,/Device-only review/);assert.match(host.textContent,/Rival Gods/);assert.match(host.textContent,/The Fallen Idol/)
-   await click(button('New manuscript'));assert.match(host.textContent,/Plan a new manuscript/)
+   await click(button('New series'));assert.match(host.textContent,/Plan a new series/);await click(button('New manuscript'));assert.match(host.textContent,/Plan a new manuscript/)
    await act(async()=>root.render(mount('/studies/studio/draft')))
    assert.equal(host.querySelector('h1').textContent,'The Fallen Idol')
    await click(button('Reading preview'));assert.match(host.querySelector('.pub-reading').textContent,/Read 1 Samuel/)

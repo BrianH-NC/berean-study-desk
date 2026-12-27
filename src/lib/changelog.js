@@ -4,6 +4,14 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.38.1',
+    date: '2026-12-27',
+    title: 'Research Projects dashboard loads correctly',
+    changes: [
+      { kind: 'fixed', text: 'Research Projects and Continue your research on Today now load project summaries and evidence correctly, without relying on a nonexistent database relationship. Existing project data and links are unchanged.' },
+    ],
+  },
+  {
     version: '1.38.0',
     date: '2026-12-27',
     title: 'Research Projects',

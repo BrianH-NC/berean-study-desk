@@ -23,8 +23,30 @@ async function paginate(make){
 }
 function changed(){if(typeof window!=='undefined')window.dispatchEvent(new Event('research-projects-changed'))}
 export async function listProjects(userId,{details=false}={}){
-  const columns=details?'*,research_project_items(id,kind,updated_at),research_questions(id,kind,status,title,followup,updated_at),research_question_evidence(id,created_at)':'*'
-  return paginate(()=>supabase.from('research_projects').select(columns).eq('user_id',userId))
+  const owned=(table,columns)=>paginate(()=>supabase.from(table).select(columns).eq('user_id',userId))
+  const projects=await owned('research_projects','*')
+  if(!details||!projects.length)return projects
+
+  // Evidence refers to its question and item via composite foreign keys, not
+  // directly to research_projects. PostgREST cannot embed that relationship.
+  // Fetch owner-scoped summaries independently and group by project_id. Each
+  // collection is paginated so counts and recent activity remain accurate.
+  const summaries=[
+    ['research_project_items','id,project_id,kind,updated_at'],
+    ['research_questions','id,project_id,kind,status,title,followup,updated_at'],
+    ['research_question_evidence','id,project_id,created_at'],
+  ]
+  const rows=await Promise.all(summaries.map(([table,columns])=>owned(table,columns)))
+  const byProject=new Map(projects.map(project=>[project.id,{
+    ...project,research_project_items:[],research_questions:[],research_question_evidence:[],
+  }]))
+  summaries.forEach(([table],index)=>{
+    for(const row of rows[index]){
+      const project=byProject.get(row.project_id)
+      if(project)project[table].push(row)
+    }
+  })
+  return [...byProject.values()]
 }
 export async function getProject(userId,id){
   const project=checked(await supabase.from('research_projects').select('*').eq('user_id',userId).eq('id',id).maybeSingle())

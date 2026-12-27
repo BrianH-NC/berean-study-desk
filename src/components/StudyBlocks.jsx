@@ -3,10 +3,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { responseKey } from '../lib/studyModel'
 
-// *italic* and **bold** inside a study's text.
-export function Inline({ text }) {
-  const parts = String(text ?? '').split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)
-  return parts.map((p, i) => p.startsWith('**') && p.endsWith('**') && p.length > 4 ? <strong key={i}>{p.slice(2, -2)}</strong> : p.startsWith('*') && p.endsWith('*') && p.length > 2 ? <em key={i}>{p.slice(1, -1)}</em> : p)
+import { StudyInline as Inline } from './StudyReferences'
+export { Inline }
+
+// A source's own number is a label, not a link back to itself. Any further
+// numbered citations, Scripture references, or URLs in that entry stay live.
+function ReferenceEntry({text}){
+  const value=String(text??'')
+  const match=value.match(/^(\s*(?:\*{1,2})?(?:\[\d{1,4}\]|\d{1,4}[.)])(?:\*{1,2})?\s*)/)
+  return match?<><Inline text={match[0]} citations={false}/><Inline text={value.slice(match[0].length)}/></>:<Inline text={value}/>
 }
 
 function Answer({ id, value, onSave, label, rows = 4 }) {
@@ -34,15 +39,16 @@ export function StudyBlock({ block: b, section, index, responses = {}, onAnswer 
   switch (b.type) {
     case 'p': return <p className={`sd-p${b.small ? ' is-small' : ''}${b.italic ? ' is-italic' : ''}`}><Inline text={b.text} /></p>
     case 'h': return <><h3 className="sd-h"><Inline text={b.text} /></h3>{b.write && save && <Answer id={`a-${key}`} label={b.text} value={responses[key]} onSave={save} rows={6} />}</>
-    case 'quote': return <blockquote className="sd-quote"><p><Inline text={b.text} /></p>{b.ref && <cite>{b.ref}</cite>}</blockquote>
-    case 'callout': return <aside className="sd-callout">{b.title && <h4>{b.title}</h4>}{String(b.text || '').split('\n').map((t, i) => <p key={i}><Inline text={t} /></p>)}</aside>
-    case 'cards': return <figure className="sd-figure"><div className="sd-cards">{b.title && <h4>{b.title}</h4>}{(b.items || []).map((it, i) => <div key={i} className="sd-card">{it.label && <strong>{it.label}</strong>}{it.text && <span><Inline text={it.text} /></span>}</div>)}</div>{b.caption && <figcaption>{b.caption}</figcaption>}</figure>
-    case 'figure': return <figure className="sd-figure sd-illustration">{b.image?.src ? <img src={b.image.src} width={b.image.width} height={b.image.height} alt={b.alt || 'Illustration'} loading="lazy" decoding="async" /> : <p className="sd-muted">{b.alt}</p>}{b.caption && <figcaption>{b.caption}</figcaption>}</figure>
-    case 'table': return <figure className="sd-figure">{b.title && <h4 className="sd-table-title">{b.title}</h4>}<div className="sd-table-wrap"><table className="sd-table">{b.header && <thead><tr>{b.header.map((h, i) => <th key={i} scope="col"><Inline text={h} /></th>)}</tr></thead>}<tbody>{(b.rows || []).map((r, i) => <tr key={i}>{r.map((c, j) => j === 0 ? <th key={j} scope="row"><Inline text={c} /></th> : <td key={j}><Inline text={c} /></td>)}</tr>)}</tbody></table></div>{b.caption && <figcaption>{b.caption}</figcaption>}</figure>
+    case 'quote': return <blockquote className="sd-quote"><p><Inline text={b.text} /></p>{b.ref && <cite><Inline text={b.ref}/></cite>}</blockquote>
+    case 'callout': return <aside className="sd-callout">{b.title && <h4><Inline text={b.title}/></h4>}{String(b.text || '').split('\n').map((t, i) => <p key={i}><Inline text={t} /></p>)}</aside>
+    case 'cards': return <figure className="sd-figure"><div className="sd-cards">{b.title && <h4><Inline text={b.title}/></h4>}{(b.items || []).map((it, i) => <div key={i} className="sd-card">{it.label && <strong><Inline text={it.label}/></strong>}{it.text && <span><Inline text={it.text} /></span>}</div>)}</div>{b.caption && <figcaption><Inline text={b.caption}/></figcaption>}</figure>
+    case 'figure': return <figure className="sd-figure sd-illustration">{b.image?.src ? <img src={b.image.src} width={b.image.width} height={b.image.height} alt={b.alt || 'Illustration'} loading="lazy" decoding="async" /> : <p className="sd-muted"><Inline text={b.alt}/></p>}{b.caption && <figcaption><Inline text={b.caption}/></figcaption>}</figure>
+    case 'table': return <figure className="sd-figure">{b.title && <h4 className="sd-table-title"><Inline text={b.title}/></h4>}<div className="sd-table-wrap"><table className="sd-table">{b.header && <thead><tr>{b.header.map((h, i) => <th key={i} scope="col"><Inline text={h} /></th>)}</tr></thead>}<tbody>{(b.rows || []).map((r, i) => <tr key={i}>{r.map((c, j) => j === 0 ? <th key={j} scope="row"><Inline text={c} /></th> : <td key={j}><Inline text={c} /></td>)}</tr>)}</tbody></table></div>{b.caption && <figcaption><Inline text={b.caption}/></figcaption>}</figure>
     case 'question': return <div className="sd-question"><p><span className="sd-qn">{b.n ? `${b.n}.` : '•'}</span> <Inline text={b.text} /></p>{save && <Answer id={`a-${key}`} label={`Question ${b.n || ''}: ${b.text}`} value={responses[key]} onSave={save} />}</div>
-    case 'prompt': return <div className="sd-question is-prompt"><h3 className="sd-h">{b.text}</h3>{save && <Answer id={`a-${key}`} label={b.text} value={responses[key]} onSave={save} rows={6} />}</div>
-    case 'refs': return <ol className="sd-refs">{(b.items || []).map((r, i) => <li key={i}><Inline text={r} /></li>)}</ol>
-    case 'glossary': return <dl className="sd-glossary">{(b.items || []).map((g, i) => <div key={i}><dt>{g.term}</dt><dd><Inline text={g.def} /></dd></div>)}</dl>
+    case 'prompt': return <div className="sd-question is-prompt"><h3 className="sd-h"><Inline text={b.text}/></h3>{save && <Answer id={`a-${key}`} label={b.text} value={responses[key]} onSave={save} rows={6} />}</div>
+    case 'ref': return <p className="sd-p is-small"><ReferenceEntry text={b.text}/></p>
+    case 'refs': return <ol className="sd-refs">{(b.items || []).map((r, i) => <li key={i}><ReferenceEntry text={r}/></li>)}</ol>
+    case 'glossary': return <dl className="sd-glossary">{(b.items || []).map((g, i) => <div key={i}><dt><Inline text={g.term}/></dt><dd><Inline text={g.def} /></dd></div>)}</dl>
     default: return b.text ? <p className="sd-p"><Inline text={b.text} /></p> : null
   }
 }

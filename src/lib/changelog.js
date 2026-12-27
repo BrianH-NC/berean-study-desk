@@ -4,6 +4,17 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.39.0',
+    date: '2026-12-27',
+    title: 'Read Scripture and citations without leaving a study',
+    changes: [
+      { kind: 'new', text: 'Tap Scripture references throughout imported and generated studies. One to five verses open a compact preview in your default Bible translation; longer passages open a dedicated Scripture reader.' },
+      { kind: 'new', text: 'Read longer passages chapter by chapter in a slide-over reader, with a full-screen layout on phones and a Back to study action that restores your reading position.' },
+      { kind: 'new', text: 'Open numbered citations to read the corresponding source note in place. Scripture and existing web links within citations are also clickable; web sources open in a new tab.' },
+      { kind: 'improved', text: 'These links are created when you read a study. No re-import, PDF changes or editing of your saved responses is required.' },
+    ],
+  },
+  {
     version: '1.38.1',
     date: '2026-12-27',
     title: 'Research Projects dashboard loads correctly',

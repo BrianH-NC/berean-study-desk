@@ -1,7 +1,7 @@
 import {BookOpen,ArrowRight,Search,NotebookPen,LibraryBig} from 'lucide-react'
 import './Reading.css'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { createEntry, listEntriesForBook, formatEntryNum } from '../lib/entries'
@@ -24,6 +24,7 @@ export default function Reading() {
   const user = useAuth()
   const navigate = useNavigate()
   const { bookId } = useParams()
+  const [params] = useSearchParams()
 
   const [candidates, setCandidates] = useState(null)
   const [book, setBook] = useState(null) // null = loading, false = not found
@@ -156,7 +157,7 @@ export default function Reading() {
         / {book.title}
       </div>
 
-      <DigitalBookReader key={book.id} bookId={book.id} userId={user.id} onNoteCreated={entry => setNotes(previous => [entry, ...(previous || [])])}/>
+      <DigitalBookReader key={book.id} bookId={book.id} requestedFile={params.get('file')} requestedAnnotation={params.get('annotation')} userId={user.id} onNoteCreated={entry => setNotes(previous => [entry, ...(previous || [])])}/>
       <div className="reading-session-grid">
         {/* Book */}
         <aside className="card reading-session-book">

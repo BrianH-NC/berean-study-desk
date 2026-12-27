@@ -1,3 +1,4 @@
+import { assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Brain, Check, ChevronRight, LibraryBig, Mic, NotebookPen, Play, Plus, ShieldCheck, Tag, Users } from 'lucide-react'
@@ -68,7 +69,7 @@ export default function Home() {
     Promise.all([
       supabase.from('books').select('id,title,author,updated_at').eq('user_id', user.id).eq('reading_status', 'in-progress').order('updated_at', { ascending: false }).limit(2),
       supabase.from('entries').select('id,title,created_at,ref').is('deleted_at', null).eq('user_id', user.id).order('created_at', { ascending: false }).limit(2),
-      supabase.from('theology_checks').select('id,title,name,verdict,created_at').order('created_at', { ascending: false }).limit(3),
+      supabase.from('theology_checks').select('id,title,name,verdict,created_at,assessment_provisional:assessment_details->>provisional').order('created_at', { ascending: false }).limit(3),
       supabase.from('sermons').select('id,title,speaker,series,sermon_date,primary_text,primary_ref,study_guide_generated_at').eq('user_id', user.id).order('sermon_date', { ascending: false, nullsFirst: false }).limit(1),
       supabase.from('study_review_cards').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('paused', false).lte('due_date', localDay()),
       supabase.from('books').select('id,book_files(id)').eq('user_id', user.id).eq('format', 'print').is('shelf_category', null),
@@ -124,7 +125,7 @@ export default function Home() {
         <section className="today-card"><h2 className="today-h2"><label htmlFor="quick-capture">Quick capture</label></h2>
           <form onSubmit={event => { event.preventDefault(); if (capture.trim()) navigate('/notebook/new', { state: { body: capture.trim() } }) }}><textarea id="quick-capture" className="input" rows={3} placeholder="A thought, a verse, a question…" value={capture} onChange={event => setCapture(event.target.value)} /><div className="today-row today-row-end"><button className="btn btn-secondary" disabled={!capture.trim()}>Open as a note</button></div></form></section>
         {data?.checks?.length > 0 && <section className="today-card"><div className="today-row"><h2 className="today-h2">Recent checks</h2><Link to="/checks">All checks</Link></div>
-          <ul className="today-checks">{data.checks.map(check => <li key={check.id}><Link to={`/checks/${check.id}`}>{check.title || check.name || 'Untitled'}</Link><span className={`tag ${verdictClass(check.verdict)}`}>{check.verdict || 'Not assessed'}</span></li>)}</ul></section>}
+          <ul className="today-checks">{data.checks.map(check => <li key={check.id}><Link to={`/checks/${check.id}`}>{check.title || check.name || 'Untitled'}</Link><span className={`tag ${verdictClass(check.verdict)}`}>{assessmentVerdictLabel(check)}</span></li>)}</ul></section>}
       </aside>
     </div>
   </div>

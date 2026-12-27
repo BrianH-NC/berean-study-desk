@@ -36,3 +36,9 @@ test('unknown books, bad chapters, and damaged storage fall back to John 3', () 
   assert.deepEqual(restoreBiblePassage({getItem:()=>'{bad'},'one',books),DEFAULT_PASSAGE)
   assert.equal(saveBiblePassage(undefined,'one',DEFAULT_PASSAGE),false)
 })
+
+test('a disjoint selection survives navigation without widening to its gaps', () => {
+  const store=storage(), books=['John']
+  saveBiblePassage(store,'one',{book:'John',chapter:3,verseRange:null,selectedVerses:[16,18,18,0,300]})
+  assert.deepEqual(restoreBiblePassage(store,'one',books),{book:'John',chapter:3,verseRange:null,selectedVerses:[16,18]})
+})

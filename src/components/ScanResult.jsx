@@ -1,3 +1,4 @@
+import { assessmentModeLabel, assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Loader2, ScanBarcode, ShieldAlert, ShieldCheck, ShieldQuestion, X } from 'lucide-react'
@@ -49,10 +50,10 @@ export default function ScanResult({ isbn, library, rules, runCheck, onScanAgain
 
   useEffect(() => { heading.current?.scrollIntoView({ block: 'nearest' }); heading.current?.focus({ preventScroll: true }) }, [phase])
 
-  async function runScannedCheck() {
+  async function runScannedCheck(mode = 'quick') {
     setPhase('checking'); setError('')
     try {
-      setCheck(await runCheck({ kind: 'book', title: book.title, authors: book.author || '', isbn }, { cover_url: book.cover_url }))
+      setCheck(await runCheck({ kind: 'book', title: book.title, authors: book.author || '', isbn, description: book.description || '', mode }, { cover_url: book.cover_url }))
       setPhase('ready')
     } catch (err) {
       setError(err.message || 'The check could not be completed.')
@@ -93,19 +94,21 @@ export default function ScanResult({ isbn, library, rules, runCheck, onScanAgain
       {phase === 'checking' && <p className="scan-result-status" role="status"><Loader2 size={16} className="animate-spin" aria-hidden="true" /> Checking… this can take a little while.</p>}
 
       {phase === 'ready' && verdict && <div className="scan-result-verdict" data-verdict={cls}>
-        <span className={`tag ${cls}`}>{icon} {verdict}</span>
+        <span className={`tag ${cls}`}>{icon} {check ? assessmentVerdictLabel(check) : verdict}</span>
         {rule && <p className="scan-result-muted">From your author rule for {rule.author}{check?.verdict && check.verdict !== rule.verdict ? `. The saved check says ${check.verdict}.` : '.'}</p>}
-        {check && <p className="scan-result-muted">Checked {dateLabel(check.created_at)}{check.confidence ? ` · ${check.confidence} confidence` : ''}</p>}
+        {check && <p className="scan-result-muted">{assessmentModeLabel(check)} · Checked {dateLabel(check.created_at)}{check.confidence ? ` · ${check.confidence} confidence` : ''}</p>}
         {check?.summary && <p className="scan-result-summary">{shortSummary(check.summary)}</p>}
+        {check?.assessment_details?.findings?.filter(f => ['baptism', 'polity'].includes(f.topic) && f.status === 'distinctive').map((f, i) => <p key={f.topic + i} className="scan-result-muted"><strong>{f.topic === 'baptism' ? 'Baptism' : 'Polity'} (distinctive):</strong> {shortSummary(f.claim, 160)}</p>)}
         {concern && <p className="scan-result-concern"><strong>Main concern:</strong> {shortSummary(concern, 160)}</p>}
       </div>}
 
-      {phase === 'ready' && !verdict && <p className="scan-result-muted">Not checked yet. A check reads what is known about the book against the Baptist Faith &amp; Message 2000.</p>}
+      {phase === 'ready' && !verdict && <p className="scan-result-muted">Not checked yet. Quick Check offers a preliminary AI assessment against shared evangelical beliefs, with a separate Baptist perspective.</p>}
       {error && <p className="scan-result-error" role="alert">{error}</p>}
 
       {phase === 'ready' && <div className="scan-result-actions">
         {check ? <Link className="btn btn-primary" to={`/checks/${check.id}`}>Full report</Link>
-          : <button type="button" className="btn btn-primary" onClick={runScannedCheck}>{rule ? 'Run a full check anyway' : 'Run Doctrine Check'}</button>}
+          : <button type="button" className="btn btn-primary" onClick={()=>runScannedCheck('quick')}>{rule ? 'Run Quick Check anyway' : 'Run Quick Check'}</button>}
+        <button type="button" className="btn btn-secondary" onClick={()=>runScannedCheck('research')}>Research Check</button>
         <button type="button" className="btn btn-secondary" onClick={onScanAgain}><ScanBarcode size={16} aria-hidden="true" /> Scan another</button>
         {!check && <button type="button" className="btn btn-ghost" onClick={() => onTypeDetails({ isbn, title: book.title, authors: book.author || '' })}>Edit details</button>}
       </div>}

@@ -1,3 +1,15 @@
+## Studies cover artwork — 2026-12-27 (1.36.1)
+
+Reconciles the outstanding Studies cover-art fix with 1.36.0. The cover importer accepts a large framed illustration with one or more inner drawing shapes, even when there are no small details. Re-read the affected studies from their stored Reading Edition to restore their cover drawings. The interior figure rules are unchanged. No database or function change.
+
+## Doctrine Check levels — 2026-12-26 (1.36.0)
+
+See [DOCTRINE_ASSESSMENT_MODES.md](DOCTRINE_ASSESSMENT_MODES.md). Quick Check is default; optional Research Check retrieves actual provider citations and Textual Analysis uses supplied excerpts. Existing reports are unchanged. The v2 contract keeps old clients compatible during deployment. No new migration or OAuth changes.
+
+## Passage connections and evidence-aware Doctrine Check — 2026-12-26 (deployed in PR #20; version recorded in 1.36.0)
+
+See [PASSAGE_DOCTRINE_WORKSPACE.md](PASSAGE_DOCTRINE_WORKSPACE.md) for the implementation, versioned assessment/evidence contract, local validation, and required rollout. The historic BFM2000 verdict is never rewritten. Apply the additive migration, deploy the updated function (including its shared modules), and then release the frontend only when Brian authorizes deployment.
+
 ## Studies fixes — 2026-12-25 (1.35.1)
 
 PDF buttons failed with `e.replace` because `listStudies` didn't select `study_files.path`; opening now uses a tab opened in the tap plus a ten-minute signed URL, which iPhone Safari allows. Illustrations now import as `figure` blocks (see STUDIES.md), show in the reader and embed in built PDFs (workbook sections shrink figures to keep one page per section). Re-read buttons re-parse studies from their saved Reading Edition. No database or function change.

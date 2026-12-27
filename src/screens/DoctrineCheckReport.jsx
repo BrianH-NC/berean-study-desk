@@ -1,20 +1,23 @@
+import { FRAMEWORK, frameworkLabel, isNewAssessment, materialFromReport, assessmentContext, FRAMEWORK_EXPLANATION, ASSESSMENT_VERSION, assessmentModeLabel, assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
+import { EvidenceFindings, EvidenceFields, AssessmentModePicker, SupportingSource } from '../components/DoctrineEvidence'
 import AddedBookLabel from '../components/AddedBookLabel'
 import {preferencesFor} from '../lib/preferences'
 import { loadCheckLibrary } from '../lib/checkLibrary'
 import { findCheckBook } from '../lib/checkLibraryMatch'
 import { useEffect, useState } from 'react'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams, useNavigate } from 'react-router-dom'
 import { User, Loader2 } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { verdictClass, verdictIcon } from '../lib/verdict'
-import { compareConfession, askFollowup, checksUpdate, CONFESSIONS } from '../lib/theologyCheck'
+import { compareConfession, askFollowup, checksUpdate, checksInsert, assessSubject, mapAssessmentToRow, CONFESSIONS } from '../lib/theologyCheck'
 import { listEntriesForBook, formatEntryNum } from '../lib/entries'
 import { DoctrineHeader, DoctrineLegend, CreationAssessment } from '../components/DoctrineChrome'
 import { stanceClass } from '../lib/stance'
 
 export default function DoctrineCheckReport() {
   const { id } = useParams()
+  const navigate = useNavigate()
   const notice=useLocation().state?.notice
   const user = useAuth()
   const [check, setCheck] = useState(null) // null = loading, false = not found
@@ -25,6 +28,10 @@ export default function DoctrineCheckReport() {
   const [linkedBook, setLinkedBook] = useState(null) // the shelf book this check's ISBN matches, if any
   const [bookNotes, setBookNotes] = useState(null) // notes taken while reading that book
   const [confessionSlug, setConfessionSlug] = useState(preferencesFor(user).confession)
+  const [comparisonEvidence, setComparisonEvidence] = useState(null)
+  const [comparisonMode, setComparisonMode] = useState('quick')
+  const [rerunning, setRerunning] = useState(null)
+  const [rerunError, setRerunError] = useState('')
   const [comparing, setComparing] = useState(false)
   const [question, setQuestion] = useState('')
   const [asking, setAsking] = useState(false)
@@ -32,6 +39,9 @@ export default function DoctrineCheckReport() {
   async function load() {
     const { data } = await supabase.from('theology_checks').select('*').eq('id', id).single()
     setCheck(data || false)
+    setComparisonEvidence(null)
+    setComparisonMode('quick')
+    setRerunError('')
     setLinkedBook(null)
     setBookNotes(null)
     setLibraryReady(false)
@@ -70,18 +80,34 @@ export default function DoctrineCheckReport() {
     finally { setAddingBook(false) }
   }
 
+  // Run a fresh report instead of rewriting an earlier verdict or its notes.
+  async function runAgain(mode) {
+    setRerunning(mode)
+    setRerunError('')
+    try {
+      const subject = check.kind==='book' ? {kind:'book',title:check.title,authors:check.authors,isbn:check.isbn} : {kind:'person',name:check.name}
+      const assessment=await assessSubject({...subject,mode})
+      const nextId=crypto.randomUUID()
+      const row={...subject,id:nextId,cover_url:check.cover_url||null,tags:check.tags||[],is_wishlist:false,followups:[],confession_comparisons:{},created_at:new Date().toISOString(),...mapAssessmentToRow(assessment)}
+      const {error}=await checksInsert(row)
+      if(error)throw new Error(error)
+      navigate('/checks/'+nextId)
+    }catch(err){setRerunError(err.message)}finally{setRerunning(null)}
+  }
+
   async function handleCompare() {
     const confession = CONFESSIONS.find((c) => c.slug === confessionSlug)
+    if (!confession) return
     setComparing(true)
     try {
       const subject =
         check.kind === 'book'
           ? { kind: 'book', title: check.title, authors: check.authors, isbn: check.isbn }
           : { kind: 'person', name: check.name }
-      const result = await compareConfession(subject, confession.name, confession.wideScope)
+      const result = await compareConfession(subject, confession.name, confession.wideScope, comparisonMode==='textual'?(comparisonEvidence || materialFromReport(check)):undefined, comparisonMode)
       const nextComparisons = {
         ...(check.confession_comparisons || {}),
-        [confessionSlug]: { ...result, name: confession.name },
+        [`${confessionSlug}:${FRAMEWORK}:v${ASSESSMENT_VERSION}:${comparisonMode}`]: { ...result, name: confession.name },
       }
       const { error } = await checksUpdate(id, { confession_comparisons: nextComparisons })
       if (error) throw new Error(error)
@@ -98,17 +124,9 @@ export default function DoctrineCheckReport() {
     if (!question.trim()) return
     setAsking(true)
     try {
-      const checkContext = {
-        label: check.title || check.name,
-        verdict: check.verdict,
-        summary: check.summary,
-        strengths: check.strengths,
-        concerns: check.concerns,
-        denominationalNote: check.denominational_note,
-        creationView: check.creation_view,
-      }
-      const { answer } = await askFollowup(checkContext, question.trim())
-      const nextFollowups = [...(check.followups || []), { question: question.trim(), answer, ts: new Date().toISOString() }]
+      const checkContext = assessmentContext(check)
+      const { answer, evidence } = await askFollowup(checkContext, question.trim())
+      const nextFollowups = [...(check.followups || []), { question: question.trim(), answer, evidence, evidenceMode: 'recorded-context-only', ts: new Date().toISOString() }]
       const { error } = await checksUpdate(id, { followups: nextFollowups })
       if (error) throw new Error(error)
       setCheck({ ...check, followups: nextFollowups })
@@ -140,6 +158,7 @@ export default function DoctrineCheckReport() {
 
   const VerdictIcon = verdictIcon(check.verdict)
   const label = check.title || check.name
+  const modern = isNewAssessment(check)
 
   return (
     <div className="page doctrine-desk">
@@ -171,7 +190,7 @@ export default function DoctrineCheckReport() {
             {check.kind === 'book' && check.authors && <div className="card-meta mb-2">{check.authors}</div>}
             <span className={`tag ${verdictClass(check.verdict)} flex items-center gap-1 w-fit`} style={{ fontSize: 13 }}>
               <VerdictIcon size={14} strokeWidth={2.75} />
-              {check.verdict || 'Unable to Assess'}
+              {assessmentVerdictLabel(check)}
             </span>
             {check.tags?.length > 0 && (
               <div className="flex gap-1.5 flex-wrap mt-2">
@@ -194,7 +213,15 @@ export default function DoctrineCheckReport() {
         </p>
       </div>
 
-      <div className="doctrine-overall" data-verdict={verdictClass(check.verdict)}><VerdictIcon size={42}/><div><div className="card-kicker">Overall Assessment</div><h2>{check.verdict || 'Unable to Assess'}</h2><p>{check.summary}</p></div></div>
+      <section className="card mb-4"><h3>Assessment framework</h3><strong>{frameworkLabel(check)}</strong><p className="card-meta">{assessmentModeLabel(check)}</p><p>{modern ? FRAMEWORK_EXPLANATION : 'This report was recorded under its original framework. The stored verdict has not been reinterpreted. Historical findings may not contain verified quotations or source citations.'}</p></section>
+      <div className="doctrine-overall" data-verdict={verdictClass(check.verdict)}><VerdictIcon size={42}/><div><div className="card-kicker">{modern?"Core evangelical assessment":"Recorded overall assessment"}</div><h2>{assessmentVerdictLabel(check)}</h2><p>{check.summary}</p></div></div>
+      <section className="card mb-4"><h3>Run a new assessment</h3><p className="card-meta">Review this book or teacher at another level. The original report and its linked notes are preserved.</p>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" className="btn btn-secondary" disabled={!!rerunning} onClick={()=>runAgain('quick')}>{rerunning==='quick'?'Checking…':'Quick Check'}</button>
+          <button type="button" className="btn btn-primary" disabled={!!rerunning} onClick={()=>runAgain('research')}>{rerunning==='research'?'Researching…':'Research Check'}</button>
+          <Link className="btn btn-secondary" to="/checks" state={{assessmentMode:'textual',assessmentSubject:{kind:check.kind,title:check.title,authors:check.authors,isbn:check.isbn,name:check.name}}}>Textual Analysis</Link>
+        </div>{rerunError&&<p role="alert">{rerunError}</p>}
+      </section>
       <CreationAssessment value={check.creation_view}/>
       <Link to="/notebook/new" state={{note_type:'doctrine_check',doctrine_check_id:check.id,title:`Notes on ${check.title||check.name}`,shelf_book_id:linkedBook?.id}}>Add a linked note →</Link>
       <Link to={`/notebook?doctrine=${check.id}`} className="btn btn-ghost">Related notes →</Link>
@@ -202,13 +229,13 @@ export default function DoctrineCheckReport() {
       {linkedBook && <Link className="btn btn-secondary mb-3" to={`/shelf/${linkedBook.id}?tab=doctrine`}>In your library · View book →</Link>}
       {check.kind === 'book' && !linkedBook && <button className="btn btn-secondary mb-3" disabled={!libraryReady || addingBook} onClick={addToLibrary}>{addingBook ? 'Adding…' : libraryReady ? 'Add to my library' : 'Checking your library…'}</button>}
       {libraryError && <p role="alert">Could not update library information: {libraryError} <button className="btn btn-ghost" onClick={load}>Retry</button></p>}
-      <div className="doctrine-counts"><span>{check.strengths?.length || 0} recorded points of alignment</span><span>{check.concerns?.length || 0} recorded points of concern</span><span>Confidence: {check.confidence || 'Unknown'}</span></div>
-      <section className="card doctrine-analysis"><h2 className="card-title">Doctrinal Analysis</h2><table><thead><tr><th scope="col">Finding</th><th scope="col">Recorded assessment</th></tr></thead><tbody>{(check.strengths || []).map((text,i)=><tr key={`strength-${i}`}><td>Alignment</td><td>{text}</td></tr>)}{(check.concerns || []).map((text,i)=><tr key={`concern-${i}`}><td>Concern / difference</td><td>{text}</td></tr>)}{!check.strengths?.length && !check.concerns?.length && <tr><td colSpan={2}>No individual findings were recorded. See the overall assessment.</td></tr>}</tbody></table></section>
+      <div className="doctrine-counts"><span>{check.strengths?.length || 0} points of alignment</span><span>{check.concerns?.length || 0} points of concern</span><span>Confidence: {check.confidence || 'Unknown'}</span></div>
+      {modern ? <section className="card mb-4"><h2 className="card-title">Doctrinal analysis and evidence</h2><EvidenceFindings details={check.assessment_details}/></section> : <section className="card doctrine-analysis"><h2 className="card-title">Doctrinal Analysis</h2><table><thead><tr><th scope="col">Finding</th><th scope="col">Recorded assessment</th></tr></thead><tbody>{(check.strengths || []).map((text,i)=><tr key={`strength-${i}`}><td>Alignment</td><td>{text}</td></tr>)}{(check.concerns || []).map((text,i)=><tr key={`concern-${i}`}><td>Concern / difference</td><td>{text}</td></tr>)}{!check.strengths?.length && !check.concerns?.length && <tr><td colSpan={2}>No individual findings were recorded. See the overall assessment.</td></tr>}</tbody></table></section>}
       <div className="doctrine-report-columns">
         {/* Left column */}
         <div className="flex flex-col gap-6">
           <div>
-            <h4 className="mb-2">Detailed Report</h4>
+            <h4 className="mb-2">Recorded summary</h4>
             <p style={{ fontSize: 17, lineHeight: 1.6 }}>{check.summary}</p>
           </div>
 
@@ -251,13 +278,13 @@ export default function DoctrineCheckReport() {
 
           {/* Ask about this check */}
           <div>
-            <h4 className="mb-2">Ask about this check</h4>
+            <h4 className="mb-2">Ask about this check</h4><p className="card-meta">Follow-ups use this report’s original framework and recorded evidence. They cannot retrieve additional sources.</p>
             {check.followups?.length > 0 && (
               <div className="flex flex-col gap-3 mb-3">
                 {check.followups.map((f, i) => (
                   <div key={i} className="card" style={{ background: 'var(--color-accent-100)' }}>
                     <div style={{ fontSize: 14, fontWeight: 500 }}>{f.question}</div>
-                    <div style={{ fontSize: 13.5, lineHeight: 1.6 }}>{f.answer}</div>
+                    <div className="card-meta">{f.evidenceMode==='recorded-context-only' ? 'AI interpretation of recorded evidence; no new source access' : 'Historical AI answer · evidence not separately verified'}</div><div style={{ fontSize: 13.5, lineHeight: 1.6 }}>{f.answer}</div>{f.evidence&&<details className="doctrine-followup-evidence"><summary>Recorded evidence and limits</summary><dl><dt>Direct quotations</dt><dd>{f.evidence.quotes?.length?f.evidence.quotes.map((q,j)=><blockquote key={j}>“{q.text}” <small>{q.location||'Location not supplied'}</small></blockquote>):'None cited from the report.'}</dd><dt>External supporting sources</dt><dd>{f.evidence.sources?.length?f.evidence.sources.map((q,j)=><SupportingSource key={j} source={q}/>):'None cited from the report.'}</dd><dt>Missing / insufficient evidence</dt><dd>{f.evidence.gap}</dd></dl></details>}
                   </div>
                 ))}
               </div>
@@ -265,7 +292,7 @@ export default function DoctrineCheckReport() {
             <form onSubmit={handleAsk} className="flex gap-2">
               <input
                 className="input"
-                placeholder="Ask a follow-up question…"
+                aria-label="Follow-up question" placeholder="Ask a follow-up question…"
                 value={question}
                 onChange={(e) => setQuestion(e.target.value)}
                 disabled={asking}
@@ -281,19 +308,21 @@ export default function DoctrineCheckReport() {
         <div className="flex flex-col gap-4" id="doctrine-comparison">
           <div className="card">
             <div className="card-title">Measured against</div>
-            <div className="card-body">Baptist Faith &amp; Message 2000</div>
+            <div className="card-body">{frameworkLabel(check)}</div><p className="card-meta">Optional comparisons do not change the primary verdict.</p>
 
             <div className="field mt-1">
               <label htmlFor="confession-select">Compare against another</label>
               <select id="confession-select" className="input" value={confessionSlug} onChange={(e) => setConfessionSlug(e.target.value)}>
-                {CONFESSIONS.map((c) => (
+                <option value="none">Choose a comparison…</option>{CONFESSIONS.map((c) => (
                   <option key={c.slug} value={c.slug}>
                     {c.name}
                   </option>
                 ))}
               </select>
             </div>
-            <button type="button" className="btn btn-secondary btn-block" onClick={handleCompare} disabled={comparing}>
+            <AssessmentModePicker name="comparison-mode" value={comparisonMode} onChange={setComparisonMode} disabled={comparing}/>
+            {comparisonMode==='textual'&&<EvidenceFields value={comparisonEvidence || materialFromReport(check)} onChange={setComparisonEvidence} disabled={comparing} expanded/>}
+            <button type="button" className="btn btn-secondary btn-block" onClick={handleCompare} disabled={comparing || confessionSlug==='none' || (comparisonMode==='textual'&&!(comparisonEvidence||materialFromReport(check)).excerpt?.trim())}>
               {comparing ? 'Comparing…' : 'Compare'}
             </button>
           </div>
@@ -305,9 +334,9 @@ export default function DoctrineCheckReport() {
                 <div className="card-title !text-[14px]">{comp.name}</div>
                 <span className={`tag ${verdictClass(comp.verdict)} flex items-center gap-1 w-fit`}>
                   <CompIcon size={12} strokeWidth={2.75} />
-                  {comp.verdict}
+                  {assessmentVerdictLabel({verdict:comp.verdict,assessment_details:comp.details})}
                 </span>
-                <div className="card-body">{comp.summary}</div>
+                <div className="card-body">{comp.summary}</div>{comp.details?.framework===FRAMEWORK?<EvidenceFindings details={comp.details} comparison/>:<><p className="card-meta">Historical comparison · stored findings, evidence not separately verified</p>{(comp.strengths||[]).map((t,i)=><p key={i}>Alignment: {t}</p>)}{(comp.concerns||[]).map((t,i)=><p key={i}>Concern / difference: {t}</p>)}</>}
               </div>
             )
           })}

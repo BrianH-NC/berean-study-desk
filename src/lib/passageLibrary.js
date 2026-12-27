@@ -1,7 +1,6 @@
 // Finds library books about the Bible book being read, and Doctrine Checks
 // that cite a passage. Kept free of React/Supabase so it can be unit-tested.
-import { findReferences } from './scriptureTagger.js'
-import { overlaps } from './dailyStudyModel.js'
+import { citesPassage } from './passageMatch.js'
 
 const NUMBER_FORMS = { 1: ['1', 'I', 'First'], 2: ['2', 'II', 'Second'], 3: ['3', 'III', 'Third'] }
 const EXTRA_NAMES = { Psalms: ['Psalm'], 'Song of Solomon': ['Song of Songs', 'Canticles'] }
@@ -89,13 +88,23 @@ export function libraryForPassage(books, bibleBook, canonicalBooks, linkedIds = 
   return { direct: direct.sort(byTitle), broader: broader.sort(byTitle), testament }
 }
 
-const checkTexts = (c) => [
+const array = value => Array.isArray(value) ? value : []
+const findingTexts = details => array(details?.findings).flatMap(f => [
+  f?.claim, f?.interpretation, f?.evidenceGap, f?.evidenceExplanation,
+  ...array(f?.quotes).map(q => q?.text), ...array(f?.sources).flatMap(q => [q?.excerpt, q?.citation])
+])
+const checkTexts = c => [
   c.summary, c.denominational_note, c.alternative_suggestion, c.alt_summary,
-  ...(Array.isArray(c.strengths) ? c.strengths : []), ...(Array.isArray(c.concerns) ? c.concerns : []),
-  ...(Array.isArray(c.followups) ? c.followups.flatMap((f) => [f?.question, f?.answer]) : []),
-].filter((t) => typeof t === 'string')
+  ...findingTexts(c.assessment_details),
+  ...array(c.strengths), ...array(c.concerns),
+  ...Object.values(c.confession_comparisons || {}).flatMap(comp => [
+    comp?.summary, ...array(comp?.strengths), ...array(comp?.concerns), ...findingTexts(comp?.details)
+  ]),
+  ...array(c.followups).flatMap(f => [f?.question, f?.answer]),
+].filter(t => typeof t === 'string')
 
 // Doctrine Checks whose findings or follow-up answers cite the passage.
-export function checksCitingPassage(checks, passage) {
-  return checks.filter((c) => checkTexts(c).some((t) => findReferences(t).some((r) => overlaps(r, passage))))
+export function checksCitingPassage(checks, passage, linkedIds = new Set()) {
+  const scope = Array.isArray(passage) ? passage : [passage]
+  return checks.filter(c => linkedIds.has(c.id) || checkTexts(c).some(t => citesPassage(t, scope)))
 }

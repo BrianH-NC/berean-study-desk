@@ -10,6 +10,8 @@ import { DEFAULT_CATEGORIES, EDITIONS, fileStudies, generationProgress, matchesF
 import { buildStudyPdfs, deleteStudy, deleteSeries, getStudy, importStudyFromPdfs, listSeries, listStudies, openStudyFile, planStudy, rereadStudy, saveResponse, saveSeries, saveStudy, uploadStudyFile, writePendingSections } from '../lib/studies'
 import { TEMPLATES, standardsFor } from '../../supabase/functions/_shared/studyTemplates.js'
 import { StudyBlock } from '../components/StudyBlocks'
+import { StudyInline,StudyReferenceProvider,StudyReferenceScope } from '../components/StudyReferences'
+import { preferencesFor } from '../lib/preferences'
 import './Studies.css'
 
 
@@ -162,16 +164,16 @@ export function StudyReader() {
     try { await deleteStudy(user.id, study); navigate('/studies') } catch (e) { setError(e.message) }
   }
 
-  return <div className="page sd-page sd-reader-page">
+  return <StudyReferenceProvider studyId={id} content={content} preferences={preferencesFor(user)}><div className="page sd-page sd-reader-page">
     <Link className="sd-back" to="/studies"><ArrowLeft size={16} aria-hidden="true" />Studies</Link>
     <header className="sd-cover">
       {(cover.series || seriesRow?.title) && <p className="sd-cover-series">{cover.series || seriesRow?.title}{study.number != null ? ` · Study ${study.number}` : ''}</p>}
-      <h1>{study.title}</h1>
-      {study.subtitle && <p className="sd-cover-sub">{study.subtitle}</p>}
+      <h1><StudyInline text={study.title}/></h1>
+      {study.subtitle && <p className="sd-cover-sub"><StudyInline text={study.subtitle}/></p>}
       {cover.image?.src && <img className="sd-cover-art" src={cover.image.src} width={cover.image.width} height={cover.image.height} alt="" />}
-      {cover.description && <p className="sd-muted">{cover.description}</p>}
-      {(cover.texts || []).map(t => <p key={t.label} className="sd-cover-texts"><strong>{t.label}:</strong> {t.refs}</p>)}
-      {cover.key_verse?.text && <blockquote className="sd-quote"><p>“{cover.key_verse.text}”</p>{cover.key_verse.ref && <cite>{cover.key_verse.ref}</cite>}</blockquote>}
+      {cover.description && <p className="sd-muted"><StudyInline text={cover.description}/></p>}
+      {(cover.texts || []).map(t => <p key={t.label} className="sd-cover-texts"><strong>{t.label}:</strong> <StudyInline text={t.refs}/></p>)}
+      {cover.key_verse?.text && <blockquote className="sd-quote"><p>“<StudyInline text={cover.key_verse.text}/>”</p>{cover.key_verse.ref && <cite><StudyInline text={cover.key_verse.ref}/></cite>}</blockquote>}
       {study.themes?.length > 0 && <ul className="sd-tags" aria-label="Themes">{study.themes.map(t => <li key={t}><Link to={`/studies?theme=${encodeURIComponent(t)}`}>{t}</Link></li>)}</ul>}
       <div className="sd-cover-bar">
         <EditionButtons files={study.study_files} />
@@ -206,18 +208,18 @@ export function StudyReader() {
         {(content.sections || []).map((s, si) => {
           const prev = content.sections[si - 1]
           const partHead = s.part && s.part !== prev?.part
-          return <section key={s.id} id={s.id} className="sd-section" aria-labelledby={`${s.id}-t`}>
-            {partHead && <p className="sd-part">{s.part}</p>}
-            {s.kicker && <p className="sd-kicker">{s.kicker}</p>}
-            {!(s.part && s.title === s.part && partHead) ? <h2 id={`${s.id}-t`}>{sectionLabel(s)}</h2> : <h2 id={`${s.id}-t`} className="sr-only">{s.title}</h2>}
-            {s.read && <p className="sd-read">Read {s.read}</p>}
-            {s.status === 'pending' ? <p className="sd-muted sd-brief">Not written yet. {s.brief}</p> : (s.blocks || []).map((b, i) => <StudyBlock key={i} block={b} section={s} index={i} responses={study.responses} onAnswer={onAnswer} />)}
-          </section>
+          return <StudyReferenceScope key={s.id} sectionId={s.id}><section id={s.id} className="sd-section" aria-labelledby={`${s.id}-t`}>
+            {partHead && <p className="sd-part"><StudyInline text={s.part}/></p>}
+            {s.kicker && <p className="sd-kicker"><StudyInline text={s.kicker}/></p>}
+            {!(s.part && s.title === s.part && partHead) ? <h2 id={`${s.id}-t`}><StudyInline text={sectionLabel(s)}/></h2> : <h2 id={`${s.id}-t`} className="sr-only">{s.title}</h2>}
+            {s.read && <p className="sd-read">Read <StudyInline text={s.read}/></p>}
+            {s.status === 'pending' ? <p className="sd-muted sd-brief">Not written yet. <StudyInline text={s.brief}/></p> : (s.blocks || []).map((b, i) => <StudyBlock key={i} block={b} section={s} index={i} responses={study.responses} onAnswer={onAnswer} />)}
+          </section></StudyReferenceScope>
         })}
         <p className="sd-muted sd-footnote">{study.source === 'generated' ? 'AI-drafted at your series’ standards. Check it against Scripture and its sources before you rely on it.' : 'Read from your Reading Edition PDF. If something looks out of place here, the PDFs above are the originals.'}</p>
       </article>
     </div>
-  </div>
+  </div></StudyReferenceProvider>
 }
 
 function StudyDetails({ study, series, onSaved, onFiles, onBuild, busy }) {

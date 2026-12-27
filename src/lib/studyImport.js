@@ -70,11 +70,12 @@ export function linesOf(page) {
     const [family, size] = [...chars.entries()].sort((a, b) => b[1] - a[1])[0][0].split('|')
     const runs = cells.flatMap(c => c.runs)
     const letters = runs.filter(r => /\w/.test(r.text))
-    const cellTexts = cells.map(c => c.runs.map(r => r.text).join('').replace(/\s+/g, ' ').trim()).filter(t => t && t !== '›' && t !== '→')
+    const textCells = cells.map(c => ({ x: c.x, text: c.runs.map(r => r.text).join('').replace(/\s+/g, ' ').trim() })).filter(c => c.text && c.text !== '›' && c.text !== '→')
+    const cellTexts = textCells.map(c => c.text)
     return {
       y: line.y, x: its[0].x, xEnd: Math.max(...its.map(i => i.x + i.w)), family, size: Number(size),
       bold: letters.length > 0 && letters.every(r => isBold(r.font)), italic: letters.length > 0 && letters.every(r => isItalic(r.font)),
-      cells: cellTexts, cellX: cells.filter((c, i) => cellTexts[i] !== undefined).map(c => c.x), runs,
+      cells: cellTexts, cellX: textCells.map(c => c.x), runs,
       text: cellTexts.join(' '),
       raw: its.map(i => i.str).join(' '),
     }
@@ -145,6 +146,68 @@ function parseCover(lines, body) {
   return cover
 }
 
+// PDF text extraction returns baselines, not logical table rows. The Reading Editions
+// draw each row as a full-width band or separate it with a horizontal rule. Read
+// those edges in the same coordinate system as the text; a wrapped line in either
+// column belongs to the row between the same two edges.
+function ruledTables(page, lines) {
+  const W = page.width || 396
+  const wide = (page.drawings || []).filter(d => !d.curved && [d.x0, d.x1, d.y0, d.y1].every(Number.isFinite) && d.x1 - d.x0 >= W * 0.45)
+  const tables = []
+  const headers = wide.filter(d => d.y1 - d.y0 >= 12 && d.y1 - d.y0 <= 55)
+  // Some PDFs use only horizontal strokes, not filled bands.
+  const rules = wide.filter(d => d.y1 - d.y0 < 1).sort((a, b) => a.y0 - b.y0)
+  for (const rule of rules) {
+    const next = rules.find(r => r.y0 - rule.y0 > 1 && Math.abs(r.x0 - rule.x0) <= 2 && Math.abs(r.x1 - rule.x1) <= 2)
+    if (next && next.y0 - rule.y0 >= 12 && next.y0 - rule.y0 <= 55) headers.push({ ...rule, y1: next.y0 })
+  }
+  for (const head of headers.sort((a, b) => a.y0 - b.y0)) {
+    if (tables.some(t => head.y0 < t.y1 - 1 && head.y1 > t.y0 + 1)) continue
+    const within = l => l.x >= head.x0 - 2 && l.xEnd <= head.x1 + 2
+    const bandLines = (top, bottom) => lines.filter(l => l.y > top && l.y <= bottom && within(l))
+    const headings = bandLines(head.y0, head.y1)
+    const headerLine = headings[0]
+    // A bold, multi-column header inside its own band distinguishes tables from
+    // callouts, diagrams and the horizontal rules used for writing space.
+    if (!headerLine || headerLine.cells.length < 2 || !headings.every(l => l.bold) || headerLine.y - head.y0 > 25) continue
+    const cols = headerLine.cellX
+    const aligned = l => l.cellX.every(x => cols.some(c => Math.abs(x - c) <= 4))
+    if (!headings.every(aligned)) continue
+    const edges = []
+    for (const y of wide.filter(d => Math.abs(d.x0 - head.x0) <= 2 && Math.abs(d.x1 - head.x1) <= 2)
+      .flatMap(d => [d.y0, d.y1]).filter(y => y >= head.y1 - 0.5).sort((a, b) => a - b)) {
+      if (!edges.length || y - edges[edges.length - 1] > 0.7) edges.push(y)
+    }
+    // Use raw items for columns, even if a narrow gap caused adjacent cell text
+    // to be merged into one visual line. Reassemble each cell separately.
+    const cellsFor = (top, bottom) => {
+      const itemsByCol = cols.map(() => [])
+      for (const it of page.items || []) {
+        if (it.y <= top || it.y > bottom || it.x < head.x0 - 2 || it.x + it.w > head.x1 + 2) continue
+        let col = 0
+        while (col + 1 < cols.length && it.x >= cols[col + 1] - 2) col++
+        itemsByCol[col].push(it)
+      }
+      return itemsByCol.map(items => linesOf({ items }).map(l => l.text).join(' ').trim())
+    }
+    const rows = [], used = [...headings]
+    let bottom = head.y1
+    for (const edge of edges) {
+      if (edge - bottom < 10) continue
+      if (edge - bottom > 160) break
+      const rowLines = bandLines(bottom, edge)
+      if (!rowLines.length || rowLines[0].y - bottom > 25 || edge - rowLines[rowLines.length - 1].y > 25 || !rowLines.every(aligned)) break
+      // Do not swallow a nearby heading or differently styled prose.
+      if (rowLines.some(l => Math.abs(l.size - headerLine.size) > 2 || l.family !== headerLine.family)) break
+      const row = cellsFor(bottom, edge)
+      if (!row.some(Boolean)) break
+      rows.push(row); used.push(...rowLines); bottom = edge
+    }
+    if (rows.length) tables.push({ y0: head.y0, y1: bottom, lines: used, block: { type: 'table', header: cellsFor(head.y0, head.y1), rows } })
+  }
+  return tables
+}
+
 // Groups box lines (a callout, card list, table, figure or quotation) into one block.
 function boxBlock(lines, body) {
   const multi = lines.filter(l => l.cells.length >= 2)
@@ -152,20 +215,27 @@ function boxBlock(lines, body) {
     const rows = [], title = []
     let header = null, caption = ''
     const cols = multi[0].cellX
+    const gapIsWrapped = (l, prev) => prev && l.y - prev.y <= Math.max(l.size, prev.size) * 1.45
+    const separated = multi.slice(2).some((l, i) => l.y - multi[i + 1].y >= l.size * 1.7)
+    let previous = null
     for (const l of lines) {
       if (l.cells.length >= 2) {
         const row = cols.map(() => '')
         l.cells.forEach((text, i) => { let col = cols.findIndex((x, ci) => Math.abs(x - l.cellX[i]) < 8 && ci >= i); if (col < 0) col = Math.min(i, cols.length - 1); row[col] = row[col] ? `${row[col]} ${text}` : text })
         if (!rows.length && !header && l.bold && !lines.slice(lines.indexOf(l) + 1).filter(x => x.cells.length >= 2).every(x => x.bold)) header = row
-        else rows.push(row)
+        else if (separated && rows.length && gapIsWrapped(l, previous)) {
+          const target = rows[rows.length - 1]
+          row.forEach((cell, i) => { if (cell) target[i] = [target[i], cell].filter(Boolean).join(' ') })
+        } else rows.push(row)
       } else if ((rows.length || header) && l.italic && l.cells.length === 1) {
         caption = caption ? `${caption} ${l.text}` : l.text
       } else if (rows.length || header) {
         const target = rows[rows.length - 1] || header
         const col = cols.findIndex(x => Math.abs(x - l.x) < 10)
-        if (col >= 0 && rows.length) target[col] = target[col] ? `${target[col]} ${l.text}` : l.text
-        else rows.push([l.text, ...cols.slice(1).map(() => '')])
+        if (col >= 0 && rows.length && (!separated || gapIsWrapped(l, previous))) target[col] = target[col] ? `${target[col]} ${l.text}` : l.text
+        else { const row = cols.map(() => ''); row[Math.max(col, 0)] = l.text; rows.push(row) }
       } else title.push(l.text)
+      previous = l
     }
     return { type: 'table', ...(title.length ? { title: title.join(' ') } : {}), ...(header ? { header } : {}), rows: rows.map(r => r.map(c => c.trim())), ...(caption ? { caption } : {}) }
   }
@@ -308,6 +378,7 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
     const right = Math.max(...lines.filter(isBodyStyle).map(l => l.xEnd), 0)
     let pageFirst = true
     const figs = pageFigures(page, lines)
+    const tables = ruledTables(page, lines).filter(t => !figs.some(f => f.lines.some(l => t.lines.includes(l))))
     const emitFigure = f => {
       flushBox(); ensureSection(); section.blocks.push(figureBlock(f, p, page)); f.done = true
       block = null; lastLine = { ...(lastLine || lines[0]), y: f.y1 }; pageFirst = false; lastWasShortEnd = true
@@ -315,8 +386,18 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
     for (let i = 0; i < lines.length; i++) {
       const l = lines[i], next = lines[i + 1]
       const inFig = figs.find(f => f.lines.includes(l))
+      const inTable = tables.find(t => t.lines.includes(l))
       for (const f of figs) if (!f.done && f !== inFig && f.y0 < l.y - l.size) emitFigure(f)
       if (inFig) { if (!inFig.done) emitFigure(inFig); continue }
+      if (inTable) {
+        if (!inTable.done) {
+          push(inTable.block); inTable.done = true
+          // A table, like a figure, is not a writing prompt.
+          lastLine = inTable.lines[inTable.lines.length - 1]
+          pageFirst = false; lastWasShortEnd = true
+        }
+        continue
+      }
       const gapBefore = lastLine && !pageFirst ? l.y - lastLine.y : body.leading
       // Writing space: a big empty gap after a heading, question or prompt.
       if (gapBefore > body.leading * 3.2 && block) writeAfter(block)

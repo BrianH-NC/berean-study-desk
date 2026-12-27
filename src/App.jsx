@@ -5,6 +5,7 @@ import { ResearchProjectsIndex, ResearchProjectDetail } from './screens/Research
 const WordStudyPage = lazy(() => import('./screens/WordStudyPage'))
 const Atlas = lazy(() => import('./screens/Atlas'))
 const StudyReview = lazy(() => import('./screens/StudyReview'))
+const InductiveStudy = lazy(() => import('./screens/InductiveStudy'))
 const StudySessions = lazy(() => import('./screens/StudySessions'))
 const WhatsNew = lazy(() => import('./screens/WhatsNew'))
 import { createContext, useContext, useEffect, useState, lazy, Suspense } from 'react'
@@ -109,6 +110,7 @@ function ProtectedLayout() {
           <Route path="/research-projects" element={<ResearchProjectsIndex />} />
           <Route path="/research-projects/:id" element={<ResearchProjectDetail />} />
           <Route path="/study-sessions" element={<StudySessions />} />
+          <Route path="/study-sessions/inductive" element={<InductiveStudy />} />
           <Route path="/study-tools" element={<StudyToolsRedirect />} />
           <Route path="/word-study" element={<WordStudyPage />} />
           <Route path="/review" element={<StudyReview />} />

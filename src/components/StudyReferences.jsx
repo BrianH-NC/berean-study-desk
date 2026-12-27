@@ -1,3 +1,4 @@
+import {inductiveUrl} from '../lib/inductiveModel'
 import { atlasContextUrl } from '../lib/atlasModel'
 import { Fragment,createContext,useCallback,useContext,useEffect,useMemo,useRef,useState } from 'react'
 import { ArrowLeft,BookOpen,ChevronLeft,ChevronRight,ExternalLink,X } from 'lucide-react'
@@ -169,6 +170,7 @@ function ScripturePreview({current,size,drawer,preferences,onExpand,userId,sourc
     <footer className="sd-reference-footer">
       <StudyCaptureActions key={translation+'|'+capture.label+'|'+capture.projectLabel} userId={userId} capture={capture}/>
       {!drawer&&<button type="button" className="btn btn-secondary" onClick={onExpand}><BookOpen size={16}/>Read whole chapter</button>}
+      <a className="btn btn-ghost" href={inductiveUrl({ref:capture.fields.ref,study:new URL(source.url).pathname.split("/")[2],section:new URL(source.url).hash.slice(1)})} target="_blank" rel="noopener noreferrer">Start inductive study</a>
       <a className="btn btn-ghost" href={atlasContextUrl(capture.fields.ref)} target="_blank" rel="noopener noreferrer">Atlas & Timeline (new tab)</a>
       <a className="btn btn-ghost" href={bibleLink} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Bible Study (new tab)</a>
     </footer>

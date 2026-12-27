@@ -37,6 +37,7 @@ export function sessionWorkspaceChanged(workspace, saved) {
 
 export function sessionPassage(row) {
   const state = object(row?.state)
+  if(state.inductive?.version===1&&typeof state.inductive.anchor==='string')return state.inductive.anchor
   if (!state.book || !state.chapter) return 'Passage not set'
   const { start, end } = object(state.verseRange)
   return `${state.book} ${state.chapter}${start ? `:${start}${end && end !== start ? `–${end}` : ''}` : ''}`
@@ -44,10 +45,11 @@ export function sessionPassage(row) {
 
 export function sessionTranslations(row) {
   const s = object(row?.state)
+  if(s.inductive?.version===1)return [...new Set([s.inductive.translation,s.inductive.comparison].filter(Boolean))]
   return [...new Set([s.translation, ...(s.parallel && Array.isArray(s.compare) ? s.compare : [])].filter(Boolean))]
 }
 
-export const sessionUrl = row => `/bible?session=${encodeURIComponent(row.id)}`
+export const sessionUrl = row => row.state?.inductive?.version===1?`/study-sessions/inductive?session=${encodeURIComponent(row.id)}`:`/bible?session=${encodeURIComponent(row.id)}`
 export const NEW_SESSION_URL = '/bible?study=new'
 
 export function visibleStudySessions(rows, { archived = false, query = '', sort = 'recent' } = {}) {

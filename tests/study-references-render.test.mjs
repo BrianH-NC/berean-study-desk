@@ -14,6 +14,7 @@ test('study previews use the preferred translation, preserve the study DOM, and 
   const moduleUrl=path=>new URL(path,import.meta.url).href
   const source=readFileSync(new URL('../src/components/StudyReferences.jsx',import.meta.url),'utf8')
     .replace("'../lib/atlasModel'",JSON.stringify(moduleUrl('../src/lib/atlasModel.js')))
+    .replace("'../lib/inductiveModel'",JSON.stringify(moduleUrl('../src/lib/inductiveModel.js')))
     .replace("'../lib/studyReferences'",JSON.stringify(moduleUrl('../src/lib/studyReferences.js')))
     .replace("'../lib/preferences'",JSON.stringify(moduleUrl('../src/lib/preferences.js')))
     .replace("'../lib/studyScripture'","'./scripture.mjs'")

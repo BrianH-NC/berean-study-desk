@@ -1,3 +1,4 @@
+import {inductiveUrl,normalizeInductive,studyProgress} from '../lib/inductiveModel'
 import { ProjectLinkButton } from '../components/ResearchProjectActions'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -49,7 +50,7 @@ export default function StudySessions() {
   return <div className="page study-sessions">
     <header className="sessions-page-head">
       <div><h1>Study Sessions</h1><p className="sessions-muted">Return to your passage, translations, commentary, sermon and study note.</p></div>
-      <Link className="btn btn-primary" to={NEW_SESSION_URL}><Plus size={18} aria-hidden="true"/>New session</Link>
+      <div className="session-actions"><Link className="btn btn-secondary" to={NEW_SESSION_URL}><Plus size={18} aria-hidden="true"/>Freeform session</Link><Link className="btn btn-primary" to={inductiveUrl()}><Plus size={18} aria-hidden="true"/>Inductive study</Link></div>
     </header>
     <div className="sessions-toolbar">
       <div className="sessions-filters" role="group" aria-label="Session status">
@@ -61,20 +62,21 @@ export default function StudySessions() {
     </div>
     {error && <div role="alert" className="sessions-error"><p>{error}</p><button type="button" className="btn btn-secondary" disabled={busy} onClick={refresh}>Refresh sessions</button></div>}
     {rows === null ? <p role="status">Loading study sessions…</p> : shown.length ? <div className="session-list">{shown.map(row => {
-      const state = row.state || {}, activity = sessionActivity(row), translations = sessionTranslations(row)
+      const state = row.state || {}, activity = sessionActivity(row), translations = sessionTranslations(row), inductive=normalizeInductive(state.inductive)
       return <article className="card session-card" key={row.id}>
         <div>
           <h2>{row.title || 'Untitled session'}</h2>
           <p className="sessions-passage">{sessionPassage(row)}{translations.length > 0 && ` · ${translations.join(' / ')}`}</p>
           {activity && <p className="sessions-muted">Recent activity {new Date(activity).toLocaleDateString()}</p>}
         </div>
-        <div className="session-links">{state.noteId && <span><NotebookPen size={15} aria-hidden="true"/>Linked note</span>}{state.sermonId && <span><Mic size={15} aria-hidden="true"/>Linked sermon</span>}</div>
+        <div className="session-links">{inductive&&<span>Inductive · {studyProgress(inductive).complete}/5 stages complete</span>}{state.noteId && <span><NotebookPen size={15} aria-hidden="true"/>Linked note</span>}{state.sermonId && <span><Mic size={15} aria-hidden="true"/>Linked sermon</span>}</div>
         {editing === row.id ? <form className="session-rename" onSubmit={e => { e.preventDefault(); change(row, () => renameStudySession(user.id, row, title)) }}>
           <label>Session name<input className="input" autoFocus maxLength={200} required value={title} onChange={e => setTitle(e.target.value)}/></label>
           <div className="session-actions"><button className="btn btn-primary" disabled={busy || !title.trim()}>Save name</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setEditing(null)}>Cancel</button></div>
         </form> : <div className="session-actions"><ProjectLinkButton kind="session" resourceKey={row.id} sourceLabel={row.title}/>
           {archived ? <button type="button" className="btn btn-primary" disabled={busy} onClick={() => change(row, () => setStudySessionArchived(user.id, row, false))}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
             : <Link className="btn btn-primary" to={sessionUrl(row)}><BookOpen size={16} aria-hidden="true"/>Resume study</Link>}
+          {!archived&&<Link className="btn btn-secondary" to={inductive?"/bible?session="+row.id:inductiveUrl({session:row.id})}>{inductive?"Open freeform":"Enable inductive mode"}</Link>}
           <button type="button" className="btn btn-secondary" disabled={busy} aria-label={`Rename ${row.title}`} onClick={() => { setEditing(row.id); setTitle(row.title) }}>Rename</button>
           {archived ? <button type="button" className="btn btn-ghost" disabled={busy} aria-label={`Delete ${row.title}`} onClick={() => remove(row)}>Delete</button>
             : <button type="button" className="btn btn-ghost" disabled={busy} aria-label={`Archive ${row.title}`} onClick={() => change(row, () => setStudySessionArchived(user.id, row, true))}><Archive size={16} aria-hidden="true"/>Archive</button>}

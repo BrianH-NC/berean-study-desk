@@ -14,6 +14,7 @@ import { DGROUP_DOCS, docStatus, passageLabel } from '../lib/dgroup'
 import { needsShelfLabel } from '../lib/shelfLabels'
 import { listStudySessions } from '../lib/studySessions'
 import { sessionPassage, sessionTranslations, sessionUrl, NEW_SESSION_URL, visibleStudySessions } from '../lib/studySessionModel'
+import { normalizeInductive, studyProgress, stageById } from '../lib/inductiveModel'
 import './Today.css'
 import { ResearchToday } from './ResearchProjects'
 
@@ -72,6 +73,8 @@ export default function Home() {
     return () => { active = false }
   }, [user.id])
   const latestSession = useMemo(() => visibleStudySessions(sessions)[0] || null, [sessions])
+  const latestInductive = useMemo(() => visibleStudySessions(sessions).find(row => { const study=normalizeInductive(row.state?.inductive); return study && !studyProgress(study).finished }) || null, [sessions])
+  const guided = normalizeInductive(latestInductive?.state?.inductive)
   const name = (user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
 
   useEffect(() => { let active = true; ownedRows('reading_plans', user.id).then(rows => { if (active) setPlans(rows) }).catch(e => { if (active) { setPlans([]); setPlanError(e.message) } }); return () => { active = false } }, [user.id])
@@ -121,7 +124,8 @@ export default function Home() {
           <div className="plan-due-list">{others.map(due => <PlanDueRow key={due.plan.id} due={due} onChange={row => setPlans(rows => rows.map(p => p.id === row.id ? row : p))} />)}</div></section>}
         <section className="today-card today-study-session" aria-labelledby="today-session-heading">
           <div className="today-row"><h2 id="today-session-heading" className="today-h2">Continue studying</h2><Link to="/study-sessions">All sessions</Link></div>
-          {sessions === null ? <p role="status" className="today-muted">Loading study sessions…</p> : sessionError ? <p className="today-muted">Study sessions could not load. <Link to="/study-sessions">Open sessions</Link> to retry.</p> : latestSession ? <Link className="today-tile" to={sessionUrl(latestSession)}><span className="today-tile-icon"><NotebookTabs size={20} aria-hidden="true"/></span><span><strong>{latestSession.title}</strong><span className="today-muted">{[sessionPassage(latestSession), ...sessionTranslations(latestSession)].join(' · ')}</span></span><ChevronRight size={18} aria-hidden="true"/></Link> : <p className="today-muted">No active study sessions. <Link to={NEW_SESSION_URL}>Start a study session</Link>.</p>}
+          {sessions === null ? <p role="status" className="today-muted">Loading study sessions…</p> : sessionError ? <p className="today-muted">Study sessions could not load. <Link to="/study-sessions">Open sessions</Link> to retry.</p> : latestSession ? <Link className="today-tile" to={sessionUrl(latestSession)}><span className="today-tile-icon"><NotebookTabs size={20} aria-hidden="true"/></span><span><strong>{latestSession.title}</strong><span className="today-muted">{[sessionPassage(latestSession), ...sessionTranslations(latestSession), normalizeInductive(latestSession.state?.inductive) && 'Inductive Study'].filter(Boolean).join(' · ')}</span></span><ChevronRight size={18} aria-hidden="true"/></Link> : <p className="today-muted">No active study sessions. <Link to={NEW_SESSION_URL}>Start a study session</Link>.</p>}
+          {!sessionError && latestInductive && guided && <Link className="today-tile" to={sessionUrl(latestInductive)}><span className="today-tile-icon"><NotebookPen size={20} aria-hidden="true"/></span><span><span className="today-muted">Resume guided study · {studyProgress(guided).complete}/5 complete</span><strong>{latestInductive.id===latestSession?.id?stageById(guided.stage).title:latestInductive.title}</strong><span className="today-muted">{guided.anchor} · {stageById(guided.stage).title}</span></span><ChevronRight size={18} aria-hidden="true"/></Link>}
         </section>
         <ResearchToday userId={user.id}/>
         {data?.due > 0 && <Link className="today-card today-review" to="/review"><span className="today-tile-icon"><Brain size={20} aria-hidden="true" /></span><span><span className="today-kicker">Review &amp; memorize</span><strong>{data.due} card{data.due === 1 ? '' : 's'} due today</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}

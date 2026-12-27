@@ -15,6 +15,7 @@ import { needsShelfLabel } from '../lib/shelfLabels'
 import { listStudySessions } from '../lib/studySessions'
 import { sessionPassage, sessionTranslations, sessionUrl, NEW_SESSION_URL, visibleStudySessions } from '../lib/studySessionModel'
 import './Today.css'
+import { ResearchToday } from './ResearchProjects'
 
 const greeting = (date = new Date()) => date.getHours() < 12 ? 'Good morning' : date.getHours() < 17 ? 'Good afternoon' : 'Good evening'
 const dayOfYear = (date = new Date()) => Math.min(MCHEYNE_DAYS, Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(date.getFullYear(), 0, 0)) / 864e5))
@@ -122,6 +123,7 @@ export default function Home() {
           <div className="today-row"><h2 id="today-session-heading" className="today-h2">Continue studying</h2><Link to="/study-sessions">All sessions</Link></div>
           {sessions === null ? <p role="status" className="today-muted">Loading study sessions…</p> : sessionError ? <p className="today-muted">Study sessions could not load. <Link to="/study-sessions">Open sessions</Link> to retry.</p> : latestSession ? <Link className="today-tile" to={sessionUrl(latestSession)}><span className="today-tile-icon"><NotebookTabs size={20} aria-hidden="true"/></span><span><strong>{latestSession.title}</strong><span className="today-muted">{[sessionPassage(latestSession), ...sessionTranslations(latestSession)].join(' · ')}</span></span><ChevronRight size={18} aria-hidden="true"/></Link> : <p className="today-muted">No active study sessions. <Link to={NEW_SESSION_URL}>Start a study session</Link>.</p>}
         </section>
+        <ResearchToday userId={user.id}/>
         {data?.due > 0 && <Link className="today-card today-review" to="/review"><span className="today-tile-icon"><Brain size={20} aria-hidden="true" /></span><span><span className="today-kicker">Review &amp; memorize</span><strong>{data.due} card{data.due === 1 ? '' : 's'} due today</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {data?.unlabeled > 0 && <Link className="today-card today-review" to="/shelf/labels/review"><span className="today-tile-icon"><Tag size={20} aria-hidden="true" /></span><span><span className="today-kicker">Library</span><strong>{data.unlabeled} print book{data.unlabeled === 1 ? '' : 's'} need{data.unlabeled === 1 ? 's' : ''} a shelf label</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {(data?.sermon || data?.group) && <section className="today-card" aria-labelledby="week-heading"><h2 id="week-heading" className="today-h2">This week</h2><div className="today-week">

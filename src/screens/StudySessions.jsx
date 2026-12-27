@@ -1,3 +1,4 @@
+import { ProjectLinkButton } from '../components/ResearchProjectActions'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Archive, BookOpen, NotebookPen, Mic, Plus, RotateCcw, Search } from 'lucide-react'
@@ -71,7 +72,7 @@ export default function StudySessions() {
         {editing === row.id ? <form className="session-rename" onSubmit={e => { e.preventDefault(); change(row, () => renameStudySession(user.id, row, title)) }}>
           <label>Session name<input className="input" autoFocus maxLength={200} required value={title} onChange={e => setTitle(e.target.value)}/></label>
           <div className="session-actions"><button className="btn btn-primary" disabled={busy || !title.trim()}>Save name</button><button type="button" className="btn btn-secondary" disabled={busy} onClick={() => setEditing(null)}>Cancel</button></div>
-        </form> : <div className="session-actions">
+        </form> : <div className="session-actions"><ProjectLinkButton kind="session" resourceKey={row.id} sourceLabel={row.title}/>
           {archived ? <button type="button" className="btn btn-primary" disabled={busy} onClick={() => change(row, () => setStudySessionArchived(user.id, row, false))}><RotateCcw size={16} aria-hidden="true"/>Restore</button>
             : <Link className="btn btn-primary" to={sessionUrl(row)}><BookOpen size={16} aria-hidden="true"/>Resume study</Link>}
           <button type="button" className="btn btn-secondary" disabled={busy} aria-label={`Rename ${row.title}`} onClick={() => { setEditing(row.id); setTitle(row.title) }}>Rename</button>

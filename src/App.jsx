@@ -1,5 +1,7 @@
 import { takeDestination } from './lib/signInDestination'
 import AccountLink from './components/AccountLink'
+import { ProjectRouteActions } from './components/ResearchProjectActions'
+import { ResearchProjectsIndex, ResearchProjectDetail } from './screens/ResearchProjects'
 const WordStudyPage = lazy(() => import('./screens/WordStudyPage'))
 const StudyReview = lazy(() => import('./screens/StudyReview'))
 const StudySessions = lazy(() => import('./screens/StudySessions'))
@@ -74,6 +76,7 @@ function ProtectedLayout() {
       <Sidebar user={user} />
       <main id="main-content" tabIndex={-1} className="app-main flex-1 min-w-0">
         {!hasPageAccount && <div className="bsd-account-row"><AccountLink user={user}/></div>}
+        <ProjectRouteActions />
         <Suspense fallback={<p role="status">Loading workspace…</p>}><Routes>
           <Route path="/" element={<Home />} />
           <Route path="/shelf" element={<Shelf />} />
@@ -102,6 +105,8 @@ function ProtectedLayout() {
           <Route path="/reading-plans" element={<ReadingPlans />} />
           <Route path="/prayer" element={<PrayerJournal />} />
           <Route path="/quotations" element={<Navigate to="/notebook?type=quotation" replace />} />
+          <Route path="/research-projects" element={<ResearchProjectsIndex />} />
+          <Route path="/research-projects/:id" element={<ResearchProjectDetail />} />
           <Route path="/study-sessions" element={<StudySessions />} />
           <Route path="/study-tools" element={<StudyToolsRedirect />} />
           <Route path="/word-study" element={<WordStudyPage />} />

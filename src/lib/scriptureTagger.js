@@ -2,7 +2,7 @@
 // similar in spirit to Blue Letter Bible's ScriptTagger widget -- but native,
 // so it can render using the app's own theming and link into Bible Study
 // instead of embedding a third-party script that phones home to BLB.
-import { bookNamePatterns, resolveBookName } from './entries'
+import { bookNamePatterns, resolveBookName } from './bibleBookNames.js'
 
 let _refRegex = null
 function referenceRegex() {

@@ -78,3 +78,21 @@
 .scan-result-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
 .scan-result-actions .btn { min-height:44px; display:inline-flex; align-items:center; gap:6px; }
 @media(max-width:767px) { .scan-result-actions .btn { flex:1 1 auto; justify-content:center; } }
+
+.doctrine-evidence-input{flex:1 0 100%;min-width:0;border:1px solid var(--bsd-border);padding:12px;border-radius:8px;margin:8px 0}
+.doctrine-evidence-input summary{cursor:pointer;font-weight:600}
+.doctrine-evidence-input .field{display:flex;flex-direction:column;margin-top:9px;min-width:0}
+.doctrine-evidence-input textarea{resize:vertical;min-height:84px}
+.doctrine-finding{padding:14px 0;border-bottom:1px solid var(--bsd-border);overflow-wrap:anywhere}
+.doctrine-finding-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.doctrine-finding-heading h4{margin:0}
+.doctrine-finding dl{margin:12px 0 0;display:grid;gap:5px}
+.doctrine-finding dt{font-size:13px;font-weight:600;color:var(--bsd-forest)}
+.doctrine-finding dd{margin:0 0 10px;font-size:14px;line-height:1.55}
+.doctrine-finding blockquote{border-left:3px solid var(--bsd-border);padding-left:10px;margin:4px 0;white-space:pre-wrap}
+.doctrine-finding small{display:block;margin-top:5px;color:var(--bsd-muted)}
+.doctrine-evidence h3{margin-top:18px}
+.doctrine-framework p{margin:7px 0}
+.doctrine-followup-evidence{margin-top:10px;font-size:13px;overflow-wrap:anywhere}
+.doctrine-followup-evidence dt{font-weight:600;margin-top:8px}
+.doctrine-followup-evidence dd{margin-left:0}

@@ -4,7 +4,7 @@ import { HIGHLIGHT_PALETTE, paletteColor } from '../lib/highlightPalette'
 import { useHighlightLabels } from '../lib/useHighlightLabels'
 import '../components/Highlights.css'
 
-export default function ReaderWorkspace({ file, userId, onNoteCreated, children }) {
+export default function ReaderWorkspace({ file, userId, onNoteCreated, requestedAnnotation, children }) {
   const root = useRef(null), fullButton = useRef(null), busyRef = useRef(false)
   const selectionRef = useRef(null)
   const [expanded, setExpanded] = useState(false)
@@ -25,10 +25,10 @@ export default function ReaderWorkspace({ file, userId, onNoteCreated, children 
   }, [])
   useEffect(() => {
     let active = true
-    listAnnotations(file.id).then(rows => { if (active) { setAnnotations(rows); setError('') } })
+    listAnnotations(file.id).then(rows => { if (active) { setAnnotations(rows); setError(''); if (requestedAnnotation) { const annotation = rows.find(r => r.id === requestedAnnotation); if (annotation) { setJump({location:annotation.location,token:Date.now()}); setStatus('Opened saved highlight.') } else setStatus('The requested highlight is no longer available.') } } })
       .catch(err => { if (active) setError(`Highlights could not be loaded: ${err.message}`) })
     return () => { active = false }
-  }, [file.id, attempt])
+  }, [file.id, attempt, requestedAnnotation])
   useEffect(() => {
     const changed = () => { if (!document.fullscreenElement) { setExpanded(false); fullButton.current?.focus() } }
     document.addEventListener('fullscreenchange', changed)

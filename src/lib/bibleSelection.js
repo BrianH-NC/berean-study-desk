@@ -28,8 +28,9 @@ export function restoreBiblePassage(storage, userId, books) {
   const chapter = Number(saved?.chapter)
   if (!books.includes(saved?.book) || !Number.isInteger(chapter) || chapter < 1) return DEFAULT_PASSAGE
   const start = Number(saved.verseRange?.start), end = Number(saved.verseRange?.end)
-  const verseRange = Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end >= start ? { start, end } : null
-  return { book: saved.book, chapter, verseRange }
+  const verseRange = Number.isInteger(start) && Number.isInteger(end) && start >= 1 && end >= start && end <= 200 ? { start, end } : null
+  const selectedVerses = Array.isArray(saved.selectedVerses) ? [...new Set(saved.selectedVerses.filter(n => Number.isInteger(n) && n > 0 && n <= 200 && (!verseRange || (n >= verseRange.start && n <= verseRange.end))))] : undefined
+  return { book: saved.book, chapter, verseRange, ...(selectedVerses ? { selectedVerses } : {}) }
 }
 
 export function saveBiblePassage(storage, userId, passage) {

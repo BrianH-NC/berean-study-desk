@@ -119,11 +119,11 @@ export async function linkedProjects(userId,resources){
   const ids=new Set(resources.map(r=>resourceIdentity(r.kind,r.resource_key)))
   return rows.filter(r=>ids.has(resourceIdentity(r.kind,r.resource_key)))
 }
-export async function linkResources(userId,projectIds,resources){
+export async function linkResources(userId,projectIds,resources,{citation}={}){
   const links=[...new Map(resources.flatMap(r=>normalizeResource(r.kind,r.resource_key)).map(r=>[resourceIdentity(r.kind,r.resource_key),r])).values()]
   if(!links.length||!projectIds.length)return
   // One insert across chosen projects; existing associations are left untouched.
-  const values=[...new Set(projectIds)].flatMap(project_id=>links.map(r=>({user_id:userId,project_id,...r})))
+  const values=[...new Set(projectIds)].flatMap(project_id=>links.map(r=>({user_id:userId,project_id,...r,...(citation?{citation}: {})})))
   checked(await supabase.from('research_project_items').upsert(values,{onConflict:'project_id,kind,resource_key',ignoreDuplicates:true}))
   changed()
 }

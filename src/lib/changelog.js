@@ -4,6 +4,28 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.40.0',
+    date: '2026-12-27',
+    title: 'Biblical Atlas & Timeline',
+    changes: [
+      {kind:'new',text:'Explore a native atlas of biblical locations, historical regions, physical geography and selected schematic journeys. Search by place, historical period or Scripture.'},
+      {kind:'new',text:'Compare the kings of Israel and Judah on chronological tracks alongside prophets, regional powers and events; relative dates and disputed identifications are labeled.'},
+      {kind:'new',text:'Browse a curated archaeology collection with source records, Scripture links and evidence notes.'},
+      {kind:'new',text:'Open historical context from Bible Study, Study Sessions and Studies without leaving your reading position. Atlas records appear in global search.'},
+      {kind:'new',text:'Capture an atlas record in Notes or one or more Research Projects, see related Library and Studies resources, save device-local bookmarks and views, and print maps or timelines.'},
+    ],
+  },
+  {
+    version: '1.39.2',
+    date: '2026-12-27',
+    title: 'Capture Scripture and sources from studies',
+    changes: [
+      { kind: 'new', text: 'Save a displayed Scripture passage in its selected translation directly to Notes, or add its cited reference to one or more Research Projects without leaving the study.' },
+      { kind: 'new', text: 'Save a numbered footnote as a source note, with a link back to the study, and add it to Research Projects from the same popup.' },
+      { kind: 'fixed', text: 'Parenthetical chapter-and-verse citations now inherit the most recent explicit Bible book within the same study section, including cross-chapter references.' },
+    ],
+  },
+  {
     version: '1.39.0',
     date: '2026-12-27',
     title: 'Read Scripture and citations without leaving a study',

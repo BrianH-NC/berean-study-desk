@@ -3,6 +3,7 @@ import AccountLink from './components/AccountLink'
 import { ProjectRouteActions } from './components/ResearchProjectActions'
 import { ResearchProjectsIndex, ResearchProjectDetail } from './screens/ResearchProjects'
 const WordStudyPage = lazy(() => import('./screens/WordStudyPage'))
+const Atlas = lazy(() => import('./screens/Atlas'))
 const StudyReview = lazy(() => import('./screens/StudyReview'))
 const StudySessions = lazy(() => import('./screens/StudySessions'))
 const WhatsNew = lazy(() => import('./screens/WhatsNew'))
@@ -112,6 +113,7 @@ function ProtectedLayout() {
           <Route path="/word-study" element={<WordStudyPage />} />
           <Route path="/review" element={<StudyReview />} />
           <Route path="/bible" element={<BibleStudy />} />
+          <Route path="/atlas" element={<Atlas />} />
           <Route path="/search" element={<Search />} />
           <Route path="/sermons" element={<SermonIndex />} />
           <Route path="/sermons/new" element={<SermonComposer />} />

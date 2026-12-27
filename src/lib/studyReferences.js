@@ -47,7 +47,7 @@ function parseSpec(book,spec,context=null,separator='') {
 // Preserve the exact original text as the visible link, including punctuation,
 // disjoint lists, abbreviated books and cross-chapter ranges. Reject invalid
 // chapters/verses instead of silently turning them into a different reference.
-export function findStudyScripture(text) {
+function findNamedScripture(text) {
   const matches=[],regex=new RegExp(namedSource,'gi')
   let m
   while((m=regex.exec(text))){
@@ -68,7 +68,46 @@ export function findStudyScripture(text) {
     matches.push({kind:'scripture',index:m.index,length:raw.length,raw,segments})
     regex.lastIndex=cursor
   }
-  return matches
+  return matches.filter(r=>!urlTokens(text).some(u=>r.index<u.index+u.length&&r.index+r.length>u.index))
+}
+
+// Only inherit a book for a syntactically complete parenthetical citation.
+// Keep the printed text intact and never borrow a book from a later reference.
+const impliedSource = `${number}\\s*:\\s*${number}[a-c]?(?:\\s*[-–—]\\s*${number}(?:\\s*:\\s*${number}[a-c]?|[a-c])?)?`
+export function findStudyScripture(text,initialBook=null) {
+  const value=String(text??''), named=findNamedScripture(value), matches=[...named]
+  const candidates=new RegExp(`\\(\\s*(?:(?:cf\\.?|see(?: also)?)\\s+)?(${impliedSource}(?:[,;]\\s*${specSource})*)\\s*\\)`,'gi')
+  let book=initialBook, next=0
+  for(const m of value.matchAll(candidates)){
+    const index=m.index+m[0].indexOf(m[1])
+    while(next<named.length&&named[next].index<index)book=named[next++].segments.at(-1).book
+    if(!book||named.some(r=>r.index<index+m[1].length&&r.index+r.length>index))continue
+    const pieces=m[1].split(/([,;])\s*/), first=parseSpec(book,pieces[0])
+    if(!first)continue
+    const segments=[...first.segments];let context=first, valid=true
+    for(let i=1;i<pieces.length;i+=2){
+      const more=parseSpec(book,pieces[i+1],context,pieces[i])
+      if(!more){valid=false;break}
+      segments.push(...more.segments);context=more
+    }
+    if(valid&&!urlTokens(value).some(u=>index<u.index+u.length&&index+m[1].length>u.index))
+      matches.push({kind:'scripture',index,length:m[1].length,raw:m[1],label:book+' '+m[1],segments})
+  }
+  return matches.sort((a,b)=>a.index-b.index)
+}
+export function lastStudyBook(text,initialBook=null){
+  return findNamedScripture(String(text??'').replace(/\*/g,'')).at(-1)?.segments.at(-1).book||initialBook
+}
+// Carry prose context from paragraph to paragraph within a section only.
+// Bibliographies, tables and parallel comparison figures are independent.
+export function studySectionBookContexts(section){
+  let book=lastStudyBook(section.read,lastStudyBook(section.title,lastStudyBook(section.kicker)))
+  return (section.blocks||[]).map(b=>{
+    if(!['p','h','quote','callout','question','prompt'].includes(b.type)){book=null;return null}
+    const before=book
+    for(const text of [b.title,b.text,b.ref])book=lastStudyBook(text,book)
+    return before
+  })
 }
 
 // Group repeated, disjoint ranges within a chapter without inventing verses
@@ -128,10 +167,10 @@ function urlTokens(text){
   }
   return result
 }
-export function studyInlineTokens(text,{citations=true}={}){
+export function studyInlineTokens(text,{citations=true,initialBook=null}={}){
   const value=String(text??'')
   const urls=urlTokens(value)
-  const refs=findStudyScripture(value)
+  const refs=findStudyScripture(value,initialBook)
   const notes=citations?[...value.matchAll(/\[\d{1,4}(?:\s*[-–—]\s*\d{1,4})?(?:\s*[,;]\s*\d{1,4}(?:\s*[-–—]\s*\d{1,4})?)*\]/g)].flatMap(m=>{
     const numbers=citationNumbers(m[0]);return numbers.length?[{kind:'citation',index:m.index,length:m[0].length,raw:m[0],numbers}]:[]
   }):[]

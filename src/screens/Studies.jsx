@@ -1,3 +1,4 @@
+import { linkResources } from '../lib/researchProjects'
 // Studies: Brian's long-form study guides. The index files them by category, series family and
 // series with theme filters; each study reads in the app with its Reading and Booklet PDF editions;
 // studies can be imported from their PDFs or generated from a topic with the series' standards.
@@ -339,6 +340,7 @@ export function StudyNew() {
         se = await saveSeries(user.id, null, { ...creating, family: creating.family.trim() || creating.title.trim(), title: creating.title.trim(), position: series.length })
       }
       const study = await saveStudy(user.id, null, { series_id: se?.id || null, number: number === '' ? null : Number(number), title: topic.split('\n')[0].slice(0, 120) || 'New study', category: se?.category || creating.category, topic, source: 'generated', status: 'draft', content: { template } })
+      if(params.get('project')){try{await linkResources(user.id,[params.get('project')],[{kind:'study',resource_key:study.id}])}catch{alert('Study draft saved. Its project link could not be added; use Add to project on the study.')}}
       setBusy('Planning the study: cover, parts and sections. This takes about a minute…')
       await planStudy(study.id)
       navigate(`/studies/${study.id}`)

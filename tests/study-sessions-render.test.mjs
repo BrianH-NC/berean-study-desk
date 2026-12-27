@@ -20,6 +20,8 @@ test('Study Sessions page renders and archives/restores existing sessions withou
     .replace("'../lib/studySessions'","'./service.mjs'")
     .replace("'../lib/studySessionModel'",JSON.stringify(model))
     .replace("import './StudySessions.css'","")
+    .replace("'../components/ResearchProjectActions'","'./project-actions.mjs'")
+  writeFileSync(join(tmp,"project-actions.mjs"),"export const ProjectLinkButton = () => null")
   writeFileSync(join(tmp,'auth.mjs'),"export const useAuth = () => ({id:'fixture'})")
   writeFileSync(join(tmp,'service.mjs'),`
     import {sessionStateWithMeta} from ${JSON.stringify(model)}

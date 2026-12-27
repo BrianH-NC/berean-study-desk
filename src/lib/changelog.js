@@ -4,6 +4,18 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.38.0',
+    date: '2026-12-27',
+    title: 'Research Projects',
+    changes: [
+      { kind: 'new', text: 'Organize long-running biblical and theological research in private projects, with objectives, tags, status, milestones and next steps.' },
+      { kind: 'new', text: 'Collect existing Scripture passages, notes, quotations, books including Logos, study sessions, studies, sermons, podcasts, Doctrine Checks, topics and digital annotations without copying or moving the originals.' },
+      { kind: 'new', text: 'Track questions, link supporting evidence and record working conclusions. Start new notes, sessions and studies from a project.' },
+      { kind: 'new', text: 'Continue research from Today, find projects in Search and export selected project material as a study packet. Project records are included in your data export.' },
+      { kind: 'improved', text: 'Archive projects or duplicate their structure as a template. Removing a project or association never removes the original saved materials.' },
+    ],
+  },
+  {
     version: '1.37.1',
     date: '2026-12-27',
     title: 'Imported study tables keep their rows',

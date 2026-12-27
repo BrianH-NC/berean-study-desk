@@ -1,3 +1,4 @@
+import { ProjectLinkButton } from './ResearchProjectActions'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { listAnnotations, removeAnnotation, saveAnnotation } from '../lib/bookAnnotations'
 import { HIGHLIGHT_PALETTE, paletteColor } from '../lib/highlightPalette'
@@ -95,6 +96,6 @@ export default function ReaderWorkspace({ file, userId, onNoteCreated, requested
       {note !== null && <form onSubmit={e => { e.preventDefault(); void save(true) }}><label>Your note<textarea autoFocus value={note} maxLength={20000} disabled={busy} onChange={e => setNote(e.target.value)}/></label><button className="btn btn-primary" disabled={busy || !note.trim()}>{busy ? 'Saving…' : 'Save note'}</button></form>}
     </div>}
     <span role="status">{status}</span>
-    {!!annotations.length && <details className="reader-highlights"><summary>Highlights &amp; notes ({annotations.length})</summary><ul>{annotations.map(row => <li key={row.id}><span className="hl-swatch is-small" style={{ background: paletteColor(row.color)?.tint, borderColor: paletteColor(row.color)?.ink }} title={labels[row.color]} aria-label={labels[row.color]} role="img" /><button className="btn btn-ghost passage-quote" onClick={() => setJump({ location: row.location, token: Date.now() })}>{row.quote}</button>{row.entry_id && <a href={`/notebook/${row.entry_id}`} onClick={exit}>Open note</a>}<button className="btn btn-ghost" onClick={() => remove(row)}>Remove highlight</button></li>)}</ul></details>}
+    {!!annotations.length && <details className="reader-highlights"><summary>Highlights &amp; notes ({annotations.length})</summary><ul>{annotations.map(row => <li key={row.id}><span className="hl-swatch is-small" style={{ background: paletteColor(row.color)?.tint, borderColor: paletteColor(row.color)?.ink }} title={labels[row.color]} aria-label={labels[row.color]} role="img" /><button className="btn btn-ghost passage-quote" onClick={() => setJump({ location: row.location, token: Date.now() })}>{row.quote}</button>{row.entry_id && <a href={`/notebook/${row.entry_id}`} onClick={exit}>Open note</a>}<ProjectLinkButton kind="annotation" resourceKey={row.id} className="btn btn-ghost"/><button className="btn btn-ghost" onClick={() => remove(row)}>Remove highlight</button></li>)}</ul></details>}
   </div>
 }

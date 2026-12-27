@@ -2,7 +2,7 @@ import AccountLink from './AccountLink'
 import CommandPalette from './CommandPalette'
 import { useEffect, useRef, useState } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
-import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Languages, Brain, Users, Headphones, BookMarked, NotebookTabs } from 'lucide-react'
+import { CalendarCheck, BookOpen, NotebookPen, Mic, LibraryBig, ShieldCheck, ScanBarcode, Search, Settings, Menu, X, PanelLeft, Heart, Sparkles, ChevronDown, Tags, BookOpenText, CalendarDays, Languages, Brain, Users, Headphones, BookMarked, NotebookTabs, FolderOpen } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { APP_VERSION, hasUnseenUpdate } from '../lib/changelog'
 
@@ -10,6 +10,7 @@ import { APP_VERSION, hasUnseenUpdate } from '../lib/changelog'
 export const DESTINATIONS = [
   { to: '/', label: 'Today', icon: CalendarCheck, end: true },
   { to: '/bible', label: 'Bible', icon: BookOpen },
+  { to: '/research-projects', label: 'Research Projects', icon: FolderOpen },
   { to: '/study-sessions', label: 'Study Sessions', icon: NotebookTabs },
   { to: '/notebook', label: 'Notes', icon: NotebookPen },
   { to: '/sermons', label: 'Sermons', icon: Mic },
@@ -65,7 +66,7 @@ export default function Sidebar({ user }) {
   const expanded = railExpanded === true
   const collapsed = railExpanded === false
   const [menuOpen, setMenuOpen] = useState(false)
-  const mobileMore = [...['/study-sessions', '/sermons', '/shelf'].map(to => destinations.find(item => item.to === to)), ...MORE]
+  const mobileMore = [...['/research-projects', '/study-sessions', '/sermons', '/shelf'].map(to => destinations.find(item => item.to === to)), ...MORE]
   const moreActive = [...mobileMore, ...ACCOUNT].some(item => pathname === item.to || pathname.startsWith(item.to + '/'))
   const moreRouteOpen = MORE.slice(3).some(item => pathname.startsWith(item.to))
   const [paletteOpen, setPaletteOpen] = useState(false)

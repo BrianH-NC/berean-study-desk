@@ -111,7 +111,7 @@ test('main navigation, mobile More, Bible direct actions, Today and legacy URLs 
   const read = p => readFileSync(new URL('../'+p,import.meta.url),'utf8')
   const sidebar=read('src/components/Sidebar.jsx')
   assert.match(sidebar,/to: '\/bible', label: 'Bible'[^\n]*\n\s*\{ to: '\/research-projects', label: 'Research Projects'[^\n]*\n\s*\{ to: '\/study-sessions', label: 'Study Sessions'/)
-  assert.match(sidebar,/mobileMore = \[\.\.\.\['\/research-projects', '\/study-sessions', '\/sermons', '\/shelf', '\/atlas'\]/)
+  assert.match(sidebar,/mobileMore = \[\.\.\.\['\/research-projects', '\/study-sessions', '\/sermons', '\/shelf', '\/atlas', '\/characters'\]/)
   assert.match(read('src/App.jsx'),/<Route path="\/study-sessions" element=\{<StudySessions \/>\}/)
   const bible=read('src/screens/BibleStudy.jsx')
   assert.match(bible,/className="bible-session-actions"/)

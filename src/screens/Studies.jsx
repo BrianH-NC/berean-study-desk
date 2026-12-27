@@ -1,3 +1,4 @@
+import CharacterContextButton from '../components/CharacterContextButton'
 import {inductiveUrl} from '../lib/inductiveModel'
 import AtlasContextButton from '../components/AtlasContextButton'
 import { linkResources } from '../lib/researchProjects'
@@ -231,6 +232,7 @@ export function StudyReader() {
             {!(s.part && s.title === s.part && partHead) ? <h2 id={`${s.id}-t`}><StudyInline text={sectionLabel(s)}/></h2> : <h2 id={`${s.id}-t`} className="sr-only">{s.title}</h2>}
             {s.read && <p className="sd-read">Read <StudyInline text={s.read}/></p>}
             <AtlasContextButton reference={contextRefs} text={contextText} hideIfEmpty label="Historical & geographical context" className="btn btn-ghost atlas-study-context"/>
+            <CharacterContextButton reference={contextRefs} text={contextText} hideIfEmpty label="People in this study" className="btn btn-ghost atlas-study-context"/>
             {findStudyScripture(contextRefs).length>0&&<a className="btn btn-ghost atlas-study-context" href={inductiveUrl({ref:findStudyScripture(contextRefs)[0].label||findStudyScripture(contextRefs)[0].raw,study:id,section:s.id})} target="_blank" rel="noopener noreferrer">Start inductive study</a>}
             {s.status === 'pending' ? <p className="sd-muted sd-brief">Not written yet. <StudyInline text={s.brief}/></p> : (s.blocks || []).map((b, i) => <StudyReferenceScope key={i} sectionId={s.id} initialBook={bookContexts[i]}><StudyBlock block={b} section={s} index={i} responses={study.responses} onAnswer={onAnswer} /></StudyReferenceScope>)}
           </section></StudyReferenceScope>

@@ -17,7 +17,7 @@ export function StudyReferenceScope({sectionId,initialBook=null,children}){
   return <SectionContext.Provider value={{sectionId,initialBook}}>{children}</SectionContext.Provider>
 }
 
-export function StudyReferenceProvider({content,preferences,studyId,userId,studyTitle,children}){
+export function StudyReferenceProvider({content,preferences,studyId,userId,studyTitle,sourceOverride,children}){
   const [stack,setStack]=useState([]),trigger=useRef(null),sequence=useRef(0)
   const footnotes=useMemo(()=>studyFootnotes(content),[content])
   const current=stack.at(-1)
@@ -42,7 +42,7 @@ export function StudyReferenceProvider({content,preferences,studyId,userId,study
     })
   }
   useEffect(()=>{setStack([]);trigger.current=null},[studyId])
-  return <ReferencesContext.Provider value={context}>{children}{current&&<ReferenceDialog current={current} footnotes={footnotes} preferences={preferences} userId={userId} source={studySource(studyId,studyTitle,current.sectionId,window.location?.origin||"https://bereanstudydesk.app")} hasParent={stack.length>1} onBack={()=>setStack(old=>old.slice(0,-1))} onClose={close} onExpand={()=>setStack(old=>old.map((entry,i)=>i===old.length-1?{...entry,expanded:true}:entry))}/>}</ReferencesContext.Provider>
+  return <ReferencesContext.Provider value={context}>{children}{current&&<ReferenceDialog current={current} footnotes={footnotes} preferences={preferences} userId={userId} source={sourceOverride||studySource(studyId,studyTitle,current.sectionId,window.location?.origin||"https://bereanstudydesk.app")} hasParent={stack.length>1} onBack={()=>setStack(old=>old.slice(0,-1))} onClose={close} onExpand={()=>setStack(old=>old.map((entry,i)=>i===old.length-1?{...entry,expanded:true}:entry))}/>}</ReferencesContext.Provider>
 }
 
 // Inline markup stays inline: no nested paragraphs, no rewriting the source,
@@ -85,7 +85,7 @@ function ReferenceDialog({current,footnotes,preferences,userId,source,hasParent,
       <header className="sd-reference-header">
         <div className="sd-reference-top">
           {hasParent&&<button type="button" className="btn btn-ghost sd-reference-parent" onClick={onBack}><ChevronLeft size={16} aria-hidden="true"/>Back to reference</button>}
-          <button type="button" className="btn btn-ghost sd-reference-return" onClick={onClose} autoFocus><ArrowLeft size={17} aria-hidden="true"/>Back to study</button>
+          <button type="button" className="btn btn-ghost sd-reference-return" onClick={onClose} autoFocus><ArrowLeft size={17} aria-hidden="true"/>{new URL(source.url).pathname.startsWith("/characters/")?"Back to character":"Back to study"}</button>
           <button type="button" className="btn btn-icon btn-ghost" aria-label="Close reference" onClick={onClose}><X size={20} aria-hidden="true"/></button>
         </div>
         <h2 id={titleId}>{current.kind==='citation'?('Source '+current.raw):(current.label||current.raw)}</h2>
@@ -170,7 +170,7 @@ function ScripturePreview({current,size,drawer,preferences,onExpand,userId,sourc
     <footer className="sd-reference-footer">
       <StudyCaptureActions key={translation+'|'+capture.label+'|'+capture.projectLabel} userId={userId} capture={capture}/>
       {!drawer&&<button type="button" className="btn btn-secondary" onClick={onExpand}><BookOpen size={16}/>Read whole chapter</button>}
-      <a className="btn btn-ghost" href={inductiveUrl({ref:capture.fields.ref,study:new URL(source.url).pathname.split("/")[2],section:new URL(source.url).hash.slice(1)})} target="_blank" rel="noopener noreferrer">Start inductive study</a>
+      <a className="btn btn-ghost" href={inductiveUrl({ref:capture.fields.ref,...(new URL(source.url).pathname.startsWith("/characters/")?{character:new URL(source.url).pathname.split("/")[2]}:{study:new URL(source.url).pathname.split("/")[2],section:new URL(source.url).hash.slice(1)})})} target="_blank" rel="noopener noreferrer">Start inductive study</a>
       <a className="btn btn-ghost" href={atlasContextUrl(capture.fields.ref)} target="_blank" rel="noopener noreferrer">Atlas & Timeline (new tab)</a>
       <a className="btn btn-ghost" href={bibleLink} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/>Bible Study (new tab)</a>
     </footer>

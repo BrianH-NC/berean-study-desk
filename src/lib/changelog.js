@@ -3,6 +3,14 @@
 // entry here: bump the minor version for new features, the patch version for
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
+  {version:'1.42.0',date:'2026-12-27',title:'Biblical Character Explorer',changes:[
+    {kind:'new',text:'Explore 108 curated Scripture-linked characters, including the kings of Israel and Judah. Filter by period, testament, role, nation, theme and biblical book.'},
+    {kind:'new',text:'Browse original AI-generated portrait artwork, hide portraits, download or optionally generate a new artistic interpretation through a configured image provider.'},
+    {kind:'new',text:'Explore relationships, genealogies, key readings, overlapping reigns, Atlas records and side-by-side character comparisons.'},
+    {kind:'new',text:'Open live Scripture references, start guided study, save source-linked Notes and Research Project resources, and find related saved material.'},
+    {kind:'new',text:'Ask Claude for character study guidance, targeted research or comparison. Explicitly save unverified suggestions as evidence or Notes.'},
+    {kind:'improved',text:'Find characters from Bible, Studies, Atlas, Search and Inductive Study tools. Resume recent profiles on Today. No existing data migration required.'},
+  ]},
   {
     version: '1.41.0',
     date: '2026-12-27',

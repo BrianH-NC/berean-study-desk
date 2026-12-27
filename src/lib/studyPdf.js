@@ -69,10 +69,11 @@ export function inlineRuns(text) {
 }
 
 class Layout {
-  constructor(doc, fonts, design, study) {
+  constructor(doc, fonts, design, study, width = W, height = H) {
+    this.W = width; this.H = height
     Object.assign(this, { doc, fonts, design, study, page: null, y: 0, pages: [], marks: [], sectionPage: null })
     this.c = design.colors; this.m = design.margin
-    this.width = W - this.m.left - this.m.right
+    this.width = this.W - this.m.left - this.m.right
   }
   fontFor(base, style) {
     const F = this.fonts
@@ -83,18 +84,25 @@ class Layout {
     return style === 'bold' ? F.bodyBold : style === 'italic' ? F.bodyItalic : F.body
   }
   newPage({ plain = false } = {}) {
-    this.page = this.doc.addPage([W, H]); this.pages.push({ page: this.page, plain, section: this.currentSection })
+    this.page = this.doc.addPage([this.W, this.H]); this.pages.push({ page: this.page, plain, section: this.currentSection })
     this.y = this.m.top
     return this.page
   }
-  ensure(h) { if (!this.page || this.y + h > H - this.m.bottom) { this.newPage(); this.onContinue?.(); return true } return false }
+  ensure(h) { if (!this.page || this.y + h > this.H - this.m.bottom) { this.newPage(); this.onContinue?.(); return true } return false }
   // Wraps styled runs to the width; returns lines of [{ text, f }].
   wrap(runs, size, width, base = 'body') {
     const words = []
     for (const run of runs) {
       const f = this.fontFor(base, run.style)
       const parts = safe(f, run.text).split(/(\s+)/)
-      for (const p of parts) { if (p === '') continue; words.push({ text: p, f, space: /^\s+$/.test(p) }) }
+      for (const p of parts) {
+        if (p === '') continue
+        if(this.design.studio&&!/^\s+$/.test(p)&&f.font.widthOfTextAtSize(p,size)>width) {
+          let chunk=''
+          for(const ch of p){if(chunk&&f.font.widthOfTextAtSize(chunk+ch,size)>width){words.push({text:chunk,f,space:false});chunk=''}chunk+=ch}
+          if(chunk)words.push({text:chunk,f,space:false})
+        } else words.push({ text: p, f, space: /^\s+$/.test(p) })
+      }
     }
     const lines = []; let line = [], w = 0
     for (const word of words) {
@@ -113,7 +121,7 @@ class Layout {
     let cx = align === 'center' ? x + (width - total) / 2 : align === 'right' ? x + width - total : x
     // Merge adjacent tokens of one font so the PDF holds whole strings.
     let buf = '', bf = null, bx = cx
-    const flush = () => { if (buf && bf) this.page.drawText(buf, { x: bx, y: H - y, size, font: bf.font, color }); buf = '' }
+    const flush = () => { if (buf && bf) this.page.drawText(buf, { x: bx, y: this.H - y, size, font: bf.font, color }); buf = '' }
     for (const t of line) { if (t.f !== bf) { flush(); bf = t.f; bx = cx } buf += t.text; cx += t.w }
     flush()
   }
@@ -129,14 +137,14 @@ class Layout {
     this.y += after
   }
   measure(content, size, leading, width, base = 'body') { return this.wrap(typeof content === 'string' ? inlineRuns(content) : content, size, width, base).length * leading }
-  rule(y = this.y, color = this.c.rule, thickness = 0.6, x1 = this.m.left, x2 = W - this.m.right) { this.page.drawLine({ start: { x: x1, y: H - y }, end: { x: x2, y: H - y }, thickness, color }) }
+  rule(y = this.y, color = this.c.rule, thickness = 0.6, x1 = this.m.left, x2 = this.W - this.m.right) { this.page.drawLine({ start: { x: x1, y: this.H - y }, end: { x: x2, y: this.H - y }, thickness, color }) }
   writingLines(count, gap = 18) {
     for (let i = 0; i < count; i++) { if (this.ensure(gap)) { /* lines continue */ } this.y += gap; this.rule(this.y, this.c.rule, 0.5) }
     this.y += 8
   }
   // Fills the rest of the page with writing lines (at least min).
   fillLines(min = 4, gap = 18) {
-    const room = Math.floor((H - this.m.bottom - this.y - 4) / gap)
+    const room = Math.floor((this.H - this.m.bottom - this.y - 4) / gap)
     this.writingLines(Math.max(min, room), gap)
   }
   box({ title, body, items, tint = this.c.tint, bar = this.c.gold, padding = 9 }) {
@@ -150,11 +158,11 @@ class Layout {
       if (it.text) parts.push({ kind: 'text', text: it.text, h: this.measure(it.text, textSize, lead, inner) + 6 })
     }
     const total = parts.reduce((s, p) => s + p.h, 0) + padding * 2
-    if (total < H - this.m.top - this.m.bottom) this.ensure(total + 6)
+    if (total < this.H - this.m.top - this.m.bottom) this.ensure(total + 6)
     const top = this.y + 4
-    const height = Math.min(total, H - this.m.bottom - top)
-    this.page.drawRectangle({ x: this.m.left, y: H - top - height, width: this.width, height, color: tint })
-    this.page.drawRectangle({ x: this.m.left, y: H - top - height, width: 2.5, height, color: bar })
+    const height = Math.min(total, this.H - this.m.bottom - top)
+    this.page.drawRectangle({ x: this.m.left, y: this.H - top - height, width: this.width, height, color: tint })
+    this.page.drawRectangle({ x: this.m.left, y: this.H - top - height, width: 2.5, height, color: bar })
     this.y = top + padding - 2
     const x = this.m.left + padding + 3
     for (const p of parts) {
@@ -164,6 +172,7 @@ class Layout {
     this.y = Math.max(this.y, top + height) + 10
   }
   table({ title, header, rows, caption }) {
+    if(this.design.studio) return this.studioTable({title,header,rows,caption})
     const cols = Math.max(header?.length || 0, ...rows.map(r => r.length))
     if (!cols) return
     const first = cols === 2 ? 0.36 : 1 / cols
@@ -174,7 +183,7 @@ class Layout {
       const lines = cells.map((c, i) => this.wrap(inlineRuns(c || ''), size, widths[i] - pad * 2, head ? 'sansBold' : 'sans'))
       const h = Math.max(1, ...lines.map(l => l.length)) * lead + pad * 2
       if (this.ensure(h)) { if (header && !head) drawRow(header, true) }
-      if (head) this.page.drawRectangle({ x: this.m.left, y: H - this.y - h, width: this.width, height: h, color: this.c.accent })
+      if (head) this.page.drawRectangle({ x: this.m.left, y: this.H - this.y - h, width: this.width, height: h, color: this.c.accent })
       let x = this.m.left + 4
       lines.forEach((ls, i) => { ls.forEach((ln, j) => this.drawLine(ln, x + pad, this.y + pad + (j + 1) * lead - 2.5, size, head ? this.c.paper : this.c.ink)); x += widths[i] })
       this.y += h
@@ -186,17 +195,40 @@ class Layout {
     if (caption) { this.y += 3; this.text(caption, { base: 'sans', size: 7.6, leading: 10, color: this.c.muted, after: 2 }) }
     this.y += 8
   }
+  studioTable({title,header,rows=[],caption}){
+    const cols=Math.max(header?.length||0,...rows.map(r=>r.length))
+    if(!cols)return
+    if(cols>8){this.text(title||'Table',{base:'sansBold'});for(const row of rows)this.text(row.map((c,i)=>[header?.[i],c].filter(Boolean).join(': ')).join(' · '));if(caption)this.text(caption,{base:'sans',size:8});return}
+    const pad=4,size=8.8,lead=11.4,width=(this.width-4)/cols
+    if(title)this.text(title,{base:'sansBold',size:11,leading:14,color:this.c.accent})
+    const linesFor=(cells,head)=>Array.from({length:cols},(_,i)=>this.wrap(inlineRuns(String(cells?.[i]||'')),size,width-pad*2,head?'sansBold':'sans'))
+    const headLines=header?.length?linesFor(header,true):null
+    const draw=(lines,start,count,head)=>{
+      const h=count*lead+pad*2
+      if(head)this.page.drawRectangle({x:this.m.left,y:this.H-this.y-h,width:this.width,height:h,color:this.c.accent})
+      lines.forEach((ls,i)=>ls.slice(start,start+count).forEach((line,j)=>this.drawLine(line,this.m.left+2+i*width+pad,this.y+pad+(j+1)*lead-2,size,head?this.c.paper:this.c.ink)))
+      this.y+=h;if(!head)this.rule(this.y,this.c.rule,.4)
+    }
+    const maxLines=lines=>Math.max(1,...lines.map(l=>l.length))
+    const available=()=>Math.floor((this.H-this.m.bottom-this.y-pad*2)/lead)
+    const drawHeader=()=>{if(!headLines)return;const n=maxLines(headLines);if(n>8){this.text(header.join(' · '),{base:'sansBold',size:9,leading:12});return}if(available()<n+2)this.newPage();draw(headLines,0,n,true)}
+    drawHeader()
+    for(const row of rows){const lines=linesFor(row,false),n=maxLines(lines);let offset=0
+      while(offset<n){if(available()<1){this.newPage();drawHeader()}const count=Math.min(n-offset,Math.max(1,available()));draw(lines,offset,count,false);offset+=count}
+    }
+    if(caption)this.text(caption,{base:'sans',size:8,leading:10,color:this.c.muted});this.y+=8
+  }
   // A figure at its original size (narrowed to the text width), kept whole on one page.
   figure(b) {
     const img = b.image?.src && this.images?.get(b.image.src)
     if (!img) { if (b.alt) this.box({ title: '', body: b.alt }); return }
-    const room = H - this.m.top - this.m.bottom - 30
+    const room = this.H - this.m.top - this.m.bottom - 30
     let w = Math.min(this.width, b.image.width || this.width) * (this.figureScale || 1), h = w * img.height / img.width
     if (h > room) { h = room; w = h * img.width / img.height }
     const capH = b.caption ? this.measure(b.caption, 7.6, 10, this.width, 'sans') + 4 : 0
     this.ensure(h + capH + 8)
     this.y += 4
-    this.page.drawImage(img, { x: this.m.left + (this.width - w) / 2, y: H - this.y - h, width: w, height: h })
+    this.page.drawImage(img, { x: this.m.left + (this.width - w) / 2, y: this.H - this.y - h, width: w, height: h })
     this.y += h + 4
     if (b.caption) this.text(b.caption, { base: 'sans', size: 7.6, leading: 10, color: this.c.muted, after: 2 })
     this.y += 6
@@ -212,7 +244,7 @@ class Layout {
           const blocks = section?.blocks || [], later = blocks.slice(blocks.indexOf(b) + 1)
           const writes = later.filter(x => x.write).length
           if (!later.length) this.fillLines(5)
-          else if (writes === later.length) this.writingLines(Math.max(5, Math.floor((H - this.m.bottom - this.y) / 18 / (writes + 1)) - 2))
+          else if (writes === later.length) this.writingLines(Math.max(5, Math.floor((this.H - this.m.bottom - this.y) / 18 / (writes + 1)) - 2))
           else this.writingLines(6)
         }
         return
@@ -223,7 +255,7 @@ class Layout {
         this.ensure(h + 6); const top = this.y + 3
         this.text(`*${b.text}*`, { x, width, after: 0 })
         if (b.ref) this.text(`— ${b.ref}`, { x, width, base: 'sans', size: 8.6, leading: 12, color: this.c.muted, after: 0 })
-        this.page.drawLine({ start: { x: this.m.left + 3, y: H - top - 3 }, end: { x: this.m.left + 3, y: H - this.y - 2 }, thickness: 1.6, color: this.c.gold })
+        this.page.drawLine({ start: { x: this.m.left + 3, y: this.H - top - 3 }, end: { x: this.m.left + 3, y: this.H - this.y - 2 }, thickness: 1.6, color: this.c.gold })
         this.y += lead * 0.6; return
       }
       case 'callout': return this.box({ title: b.title, body: b.text })
@@ -245,7 +277,7 @@ class Layout {
         this.ensure(lead * 2 + 18 * 4)
         this.text(b.text, { base: 'sansBold', size: 10.5, leading: 14, color: this.c.accent, after: 1 })
         const rest = (section?.blocks || []).slice((section?.blocks || []).indexOf(b) + 1).filter(x => x.type === 'prompt').length
-        if (rest) this.writingLines(Math.max(4, Math.floor((H - this.m.bottom - this.y) / 18 / (rest + 1)) - 1)); else this.fillLines(4)
+        if (rest) this.writingLines(Math.max(4, Math.floor((this.H - this.m.bottom - this.y) / 18 / (rest + 1)) - 1)); else this.fillLines(4)
         return
       }
       case 'refs': for (const r of b.items || []) this.text(r, { size: size - 1.1, leading: lead - 2.2, after: 4 }); return
@@ -453,7 +485,7 @@ function renderSectionBody(L, s) {
 }
 
 function fillContents(L, start, count, toc) {
-  const { c, fonts, m } = L
+  const { c, fonts, m, W, H } = L
   let i = 0
   for (let p = 0; p < count; p++) {
     L.page = L.pages[start + p].page
@@ -469,7 +501,7 @@ function fillContents(L, start, count, toc) {
       let title = safe(f, e.title)
       const maxW = L.width - indent - numW - 14
       while (f.font.widthOfTextAtSize(title, size) > maxW && title.length > 8) title = title.slice(0, -2)
-      if (title !== safe(f, e.title)) title = title.replace(/\s*\S*$/, '') + '…'
+      if (title !== safe(f, e.title)) title = (title.replace(/\s+\S*$/, '') || title) + '…'
       L.y += e.part ? 17 : 14.5
       L.page.drawText(title, { x: m.left + indent, y: H - L.y, size, font: f.font, color: e.part ? c.accent : c.ink })
       const tw = f.font.widthOfTextAtSize(title, size)
@@ -500,4 +532,61 @@ export async function imposeBooklet(readingBytes) {
     }
   }
   return out.save()
+}
+
+
+/** Studio edition: independent typesetting, adjustable trim, no mutation of the source Study. */
+export async function buildStudioEdition(study, settings = {}, {dimensions=[396,612], padBooklet=false}={}) {
+  const [w,h]=dimensions
+  const base=DESIGNS[study.content?.template]||DESIGNS.character
+  const margin=Math.max(36,Math.min(86,Number(settings.margin||0.65)*72))
+  const size=Math.max(9,Math.min(14,Number(settings.fontSize||11)))
+  const colors=settings.palette==='monochrome'?{...base.colors,accent:hex('#222222'),gold:hex('#555555'),tint:hex('#EEEEEE'),ink:hex('#222222'),muted:hex('#555555')}:settings.palette==='blue'?{...base.colors,accent:hex('#23516E'),gold:hex('#916B31'),tint:hex('#E8F0F4')}:base.colors
+  const design={...base,studio:true,colors,margin:{left:margin,right:margin,top:margin,bottom:margin},body:{size,leading:size*1.43},contents:true}
+  const doc=await PDFDocument.create()
+  doc.setTitle(study.title||'Study');doc.setSubject(study.subtitle||'');doc.setCreator('Berean Study Desk')
+  if(settings.author)doc.setAuthor(settings.author)
+  const fonts=await loadFonts(doc,design),L=new Layout(doc,fonts,design,study,w,h)
+  L.images=new Map()
+  const cv=study.content?.cover||{},sections=study.content?.sections||[]
+  for(const src of new Set([cv.image?.src,...sections.flatMap(s=>(s.blocks||[]).filter(b=>b.type==='figure').map(b=>b.image?.src))].filter(Boolean))) {
+    try{if(src.startsWith('data:image/png;base64,'))L.images.set(src,await doc.embedPng(src));else if(src.startsWith('data:image/jpeg;base64,'))L.images.set(src,await doc.embedJpg(src))}catch{/* invalid image falls back to alt */}
+  }
+  L.newPage({plain:true})
+  const titleSize=Math.min(30,Math.max(16,w/15)),center={align:'center',color:L.c.accent}
+  if(cv.series)L.text(cv.series,{...center,base:'sansBold',size:11,leading:15,after:18})
+  L.text(study.title,{...center,base:'display',size:titleSize,leading:titleSize*1.18,after:12})
+  if(study.subtitle)L.text(study.subtitle,{...center,base:'displayLight',size:16,leading:20,after:18})
+  if(cv.image?.src&&L.images.has(cv.image.src)){
+    const img=L.images.get(cv.image.src),rest=h-margin-L.y-65,scale=Math.min(L.width/img.width,Math.max(0,Math.min(h*.28,rest))/img.height)
+    if(scale>0){const iw=img.width*scale,ih=img.height*scale;L.page.drawImage(img,{x:(w-iw)/2,y:h-L.y-ih,width:iw,height:ih});L.y+=ih+16}
+  }
+  if(settings.author)L.text(settings.author,{...center,base:'sansBold',size:12,leading:17})
+  if(cv.description)L.text(cv.description,{...center,size:10,leading:14})
+  const rows=sections.length+sections.filter((s,i)=>s.part&&s.part!==sections[i-1]?.part).length
+  const perPage=Math.max(10,Math.floor((h-margin-95)/17))
+  const count=Math.max(1,Math.ceil((rows+2)/perPage)),start=L.pages.length
+  for(let i=0;i<count;i++)L.newPage()
+  const toc=[],outline=[]
+  let part=''
+  for(const s of sections){
+    L.currentSection=s;L.newPage()
+    if(s.part&&s.part!==part){part=s.part;toc.push({title:s.part,page:L.pages.length,part:true});outline.push({title:s.part,page:L.pages.length-1,level:0});L.text(s.part,{base:'sansBold',size:10,leading:14,color:L.c.gold,after:10})}
+    const label=s.number!=null?s.number+'. '+s.title:s.title
+    toc.push({title:label,page:L.pages.length});outline.push({title:label,page:L.pages.length-1,level:part?1:0})
+    L.text(label,{base:'display',size:18,leading:22,color:L.c.accent,after:10})
+    if(s.read)L.text(s.read,{base:'sansBold',size:10,leading:14,color:L.c.gold,after:10})
+    renderSectionBody(L,s)
+  }
+  if(padBooklet)while(L.pages.length%4){L.newPage();L.text('Notes',{base:'display',size:16,leading:22,color:L.c.accent});L.fillLines(4)}
+  fillContents(L,start,count,toc)
+  for(const [i,p] of L.pages.entries()){
+    if(p.plain)continue
+    const f=fonts.sans.font,n=String(i+1),label=safe(fonts.sans,study.title||'Study')
+    let bounded=label;while(bounded&&f.widthOfTextAtSize(bounded,8)>L.width-40)bounded=bounded.slice(0,-1)
+    p.page.drawText(bounded,{x:margin,y:margin*.45,size:8,font:f,color:L.c.muted})
+    p.page.drawText(n,{x:w-margin-f.widthOfTextAtSize(n,8),y:margin*.45,size:8,font:f,color:L.c.muted})
+  }
+  setOutline(doc,outline)
+  return doc.save()
 }

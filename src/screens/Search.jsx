@@ -1,3 +1,5 @@
+import {inductiveSearchRows} from '../lib/inductiveModel'
+import {listStudySessions} from '../lib/studySessions'
 import {atlasSearchResults} from '../lib/atlasModel'
 import { listProjects } from '../lib/researchProjects'
 import { projectUrl } from '../lib/researchProjectModel'
@@ -18,7 +20,7 @@ import { fetchRecommendations } from '../lib/searchRecommendations'
 
 import {sermonTitle,sermonPassageMatch} from '../lib/sermonModel'
 
-const ICONS={'Bible':BookOpen,'Books':LibraryBig,'Notes':NotebookPen,'Doctrine Checks':ShieldCheck,'Topics':Tags,'Resources':ScrollText,'Sermons':Mic,'Research Projects':FolderOpen,'Atlas & Timeline':MapPin}
+const ICONS={'Bible':BookOpen,'Books':LibraryBig,'Notes':NotebookPen,'Doctrine Checks':ShieldCheck,'Topics':Tags,'Resources':ScrollText,'Sermons':Mic,'Research Projects':FolderOpen,'Atlas & Timeline':MapPin,'Inductive Studies':NotebookPen}
 function ResultIcon({type}) { const Icon=ICONS[type]||BookOpen; return <Icon size={23} aria-hidden="true"/> }
 function bibleUrl(ref){return `/bible?book=${encodeURIComponent(ref.book)}&chapter=${ref.chapter}${ref.verseStart?`&verse=${ref.verseStart}`:''}${ref.verseEnd?`&verseEnd=${ref.verseEnd}`:''}`}
 async function allOwned(table, userId) {
@@ -48,7 +50,7 @@ function SearchContent(){
   const sort=['title','recent'].includes(params.get('sort'))?params.get('sort'):'relevance'
   const commentary=COMMENTARIES.find(c=>c.id===params.get('commentary'))||COMMENTARIES[0]
   const [draft,setDraft]=useState(query)
-  const [library,setLibrary]=useState({books:[],notes:[],checks:[],sermons:[],projects:[]})
+  const [library,setLibrary]=useState({books:[],notes:[],checks:[],sermons:[],projects:[],sessions:[]})
   const [localLoading,setLocalLoading]=useState(true)
   const [localErrors,setLocalErrors]=useState([])
   const [retry,setRetry]=useState(0)
@@ -67,9 +69,9 @@ function SearchContent(){
   useEffect(()=>{
     let active=true
     setLocalLoading(true)
-    Promise.allSettled([allOwned('books',user.id),allOwned('entries',user.id),checksList().then(r=>{if(r.error)throw r.error;return r.data||[]}),allOwned('sermons',user.id),listProjects(user.id)]).then(results=>{
+    Promise.allSettled([allOwned('books',user.id),allOwned('entries',user.id),checksList().then(r=>{if(r.error)throw r.error;return r.data||[]}),allOwned('sermons',user.id),listProjects(user.id),listStudySessions(user.id)]).then(results=>{
       if(!active)return
-      const names=['books','notes','checks','sermons','projects'];const next={};const errors=[]
+      const names=['books','notes','checks','sermons','projects','sessions'];const next={};const errors=[]
       results.forEach((r,i)=>{next[names[i]]=r.status==='fulfilled'?r.value:[];if(r.status==='rejected')errors.push(names[i])})
       setLibrary(next);setLocalErrors(errors);setLocalLoading(false)
     })
@@ -116,7 +118,7 @@ function SearchContent(){
     const tags=[...new Set(library.notes.flatMap(n=>n.tags||[]))].filter(t=>matchesSearch([t],query,exact)).map(tag=>({id:`topic:${tag}`,type:'Topics',title:tag,text:`${library.notes.filter(n=>n.tags?.includes(tag)).length} notes tagged ${tag}`,url:`/topics?tag=${encodeURIComponent(tag)}`,source:'Your tagged notes'}))
     const verses=bible.query===query?bible.rows.map(v=>({id:`verse:${v.id}`,type:'Bible',title:`${v.book_name} ${v.chapter}:${v.verse}`,text:v.text,source:'BSB',ref:{book:v.book_name,chapter:v.chapter,verseStart:v.verse,verseEnd:v.verse}})):[]
     const projects=library.projects.filter(p=>matchesSearch([p.title,p.objective,p.category,p.tags,p.next_step],query,exact)).map(p=>({id:'project:'+p.id,type:'Research Projects',title:p.title,text:p.objective,source:[p.category,p.archived_at?'Archived':p.status].filter(Boolean).join(' · '),date:p.updated_at,url:projectUrl(p.id)}))
-    return [...verses,...books,...tags,...notes,...checks,...sermons,...projects,...atlasSearchResults(query,exact),...resources.rows]
+    return [...verses,...books,...tags,...notes,...checks,...sermons,...projects,...atlasSearchResults(query,exact),...inductiveSearchRows(library.sessions,query,exact),...resources.rows]
   },[query,library,bible,resources,exact])
   const filtered=sortSearchResults(rows.filter(r=>type==='All'||r.type===type),query,sort)
   const selected=filtered.find(r=>r.id===selectedId)||filtered[0]
@@ -163,7 +165,7 @@ function SearchContent(){
       </section>
       <section className={`card search-preview ${previewOpen?'is-open':''}`} aria-label="Result preview" ref={previewRef} tabIndex={-1}>
         <div className="search-preview-heading"><h2>Result Preview</h2><button className="btn btn-icon search-close-preview" aria-label="Close preview" onClick={()=>{setPreviewOpen(false);lastResult.current?.focus()}}><X size={20}/></button></div>
-        {selected?<><div className="search-preview-type"><ResultIcon type={selected.type}/>{selected.type}</div><h3>{selected.title}{selected.type==='Bible'?' (BSB)':''}</h3><p className={selected.type==='Bible'?'scripture-text':'search-preview-text'}>{selected.text}</p><div className="search-preview-actions"><Link className="btn btn-primary" to={selected.ref?bibleUrl(selected.ref)+(selected.type==='Resources'?`&panel=commentary&commentary=${commentary.id}`:''):selected.url}>{selected.type==='Bible'||selected.type==='Resources'?'Open Bible Study':'Open '+(selected.type==='Books'?'book':selected.type==='Topics'?'topic':selected.type==='Atlas & Timeline'?'atlas record':'saved item')}</Link><Link className="btn btn-secondary" to="/notebook/new" state={{sermon_id:selected.sermonId||null,ref:selected.ref?`${selected.ref.book} ${selected.ref.chapter}:${selected.ref.verseStart||1}`:'',body:`${selected.title}\n\n${selected.text}\n\nSource: ${selected.source||selected.type}`}}>Add to Notes</Link>{selected.type==='Bible'?<ProjectLinkButton kind="passage" resourceKey={selected.title}/>:["note","book","check","sermon"].includes(selected.id.split(":")[0])?<ProjectLinkButton kind={selected.id.split(":")[0]} resourceKey={selected.id.split(":")[1]}/>:null}</div>{selected.ref&&<Link className="search-context-link" to={bibleUrl({...selected.ref,verseStart:null,verseEnd:null})}>View chapter in context <ArrowRight size={14}/></Link>}<>{selected.ref&&<Link className="search-context-link" to={bibleUrl(selected.ref)+'&panel=compare'}>Compare translations <ArrowRight size={14}/></Link>}</><h3 className="search-related-heading">Related Results</h3>{rows.filter(r=>r.id!==selected.id&&(selected.ref?r.ref?.book===selected.ref.book:r.type===selected.type)).slice(0,4).map(row=><button className="search-related-link" key={row.id} onClick={()=>choose(row)}><ResultIcon type={row.type}/>{row.title}</button>)}</>:<p>Select a result to preview it here.</p>}
+        {selected?<><div className="search-preview-type"><ResultIcon type={selected.type}/>{selected.type}</div><h3>{selected.title}{selected.type==='Bible'?' (BSB)':''}</h3><p className={selected.type==='Bible'?'scripture-text':'search-preview-text'}>{selected.text}</p><div className="search-preview-actions"><Link className="btn btn-primary" to={selected.ref?bibleUrl(selected.ref)+(selected.type==='Resources'?`&panel=commentary&commentary=${commentary.id}`:''):selected.url}>{selected.type==='Bible'||selected.type==='Resources'?'Open Bible Study':'Open '+(selected.type==='Books'?'book':selected.type==='Topics'?'topic':selected.type==='Atlas & Timeline'?'atlas record':selected.type==='Inductive Studies'?'inductive study':'saved item')}</Link><Link className="btn btn-secondary" to="/notebook/new" state={{sermon_id:selected.sermonId||null,ref:selected.ref?`${selected.ref.book} ${selected.ref.chapter}:${selected.ref.verseStart||1}`:'',body:`${selected.title}\n\n${selected.text}\n\nSource: ${selected.source||selected.type}`}}>Add to Notes</Link>{selected.type==='Bible'?<ProjectLinkButton kind="passage" resourceKey={selected.title}/>:["note","book","check","sermon"].includes(selected.id.split(":")[0])?<ProjectLinkButton kind={selected.id.split(":")[0]} resourceKey={selected.id.split(":")[1]}/>:null}</div>{selected.ref&&<Link className="search-context-link" to={bibleUrl({...selected.ref,verseStart:null,verseEnd:null})}>View chapter in context <ArrowRight size={14}/></Link>}<>{selected.ref&&<Link className="search-context-link" to={bibleUrl(selected.ref)+'&panel=compare'}>Compare translations <ArrowRight size={14}/></Link>}</><h3 className="search-related-heading">Related Results</h3>{rows.filter(r=>r.id!==selected.id&&(selected.ref?r.ref?.book===selected.ref.book:r.type===selected.type)).slice(0,4).map(row=><button className="search-related-link" key={row.id} onClick={()=>choose(row)}><ResultIcon type={row.type}/>{row.title}</button>)}</>:<p>Select a result to preview it here.</p>}
       </section>
       <aside className="search-related">
         <section className="card"><h2>Related Topics</h2>{relatedTopics.length?relatedTopics.map(tag=><Link className="search-related-link" key={tag} to={`/topics?tag=${encodeURIComponent(tag)}`}><Tags size={20}/><span>{tag}<small>From your notes</small></span></Link>):<p>Related tags from your notes appear here.</p>}</section>

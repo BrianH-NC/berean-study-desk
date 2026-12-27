@@ -1,3 +1,4 @@
+import {inductiveUrl} from '../lib/inductiveModel'
 import AtlasContextButton from '../components/AtlasContextButton'
 import { selectionReference } from '../lib/passageMatch'
 import PassageSermons from '../components/PassageSermons'
@@ -808,6 +809,7 @@ export default function BibleStudy() {
     </div>
     <header className="bible-title bible-session-heading"><h1>Bible</h1><div className="bible-session-actions" aria-label="Study sessions">
       {!sessionMode && <button type="button" className="btn btn-primary" onClick={startSession}><NotebookTabs size={18} aria-hidden="true"/>Start study session</button>}
+      <a className="btn btn-secondary" href={inductiveUrl({session:searchParams.get("session"),ref:connectedRef})} target="_blank" rel="noopener noreferrer"><NotebookTabs size={18}/>Inductive study</a>
       <button type="button" className="btn btn-secondary" onClick={()=>setLayoutsOpen(true)}><FolderOpen size={18} aria-hidden="true"/>Open session</button>
     </div></header>
     {sessionMode?<StudySessionBar state={sessionState} onRestore={restoreSession} onReady={setSessionReady} onNote={setSessionNoteId} onSermon={setSessionSermonId} saveRef={sessionSaveRef} switchRef={sessionSwitchRef}/>:null}

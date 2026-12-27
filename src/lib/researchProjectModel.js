@@ -110,7 +110,7 @@ export function packetSelection(resources){
 export function projectRouteResource(pathname,search=''){
   const parts=pathname.split('/').filter(Boolean),[root,id,extra]=parts
   const params=new URLSearchParams(search)
-  if(root==='bible'&&UUID.test(params.get('session')||''))return {kind:'session',resourceKey:params.get('session')}
+  if((root==='bible'||root==='study-sessions'&&id==='inductive')&&UUID.test(params.get('session')||''))return {kind:'session',resourceKey:params.get('session')}
   if(root==='topics'&&id?.startsWith('personal:')&&UUID.test(id.slice(9))&&!extra)return {kind:'topic',resourceKey:id.slice(9)}
   if(!UUID.test(id||''))return null
   if(parts.length>2&&!(root==='notebook'&&extra==='advanced'))return null

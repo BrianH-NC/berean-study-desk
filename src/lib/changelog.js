@@ -4,6 +4,19 @@
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
   {
+    version: '1.41.0',
+    date: '2026-12-27',
+    title: 'Inductive Study Mode',
+    changes: [
+      {kind:'new',text:'Guide a Study Session through Observation, Historical Context, Interpretation, Theological Synthesis and Application. Existing freeform sessions remain available.'},
+      {kind:'new',text:'Record verse-linked findings, questions, stage progress and evidence alongside an anchored Scripture reader with translation comparison, Word Study and your existing Bible highlights.'},
+      {kind:'new',text:'Open Atlas, Timeline, commentaries, cross-references, Library sources and other tools without leaving your guided study. Add linked evidence or questions to Research Projects.'},
+      {kind:'new',text:'Optional Claude assistance offers Guide Me, Challenge My Findings and Research Assistance. No AI request is automatic; saved findings are shared only when selected.'},
+      {kind:'new',text:'Search inductive findings, resume from Today, save Notes snapshots, send prayers and Scripture to existing review tools, and export Markdown, printable worksheets or discussion guides.'},
+      {kind:'improved',text:'Inductive progress autosaves using the current private study session, with optimistic conflict detection and local draft recovery. No database migration or re-import needed.'},
+    ],
+  },
+  {
     version: '1.40.0',
     date: '2026-12-27',
     title: 'Biblical Atlas & Timeline',

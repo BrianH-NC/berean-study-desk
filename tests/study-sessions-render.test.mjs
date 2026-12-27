@@ -19,6 +19,7 @@ test('Study Sessions page renders and archives/restores existing sessions withou
     .replace("'../App'","'./auth.mjs'")
     .replace("'../lib/studySessions'","'./service.mjs'")
     .replace("'../lib/studySessionModel'",JSON.stringify(model))
+    .replace("'../lib/inductiveModel'",JSON.stringify(new URL('../src/lib/inductiveModel.js',import.meta.url).href))
     .replace("import './StudySessions.css'","")
     .replace("'../components/ResearchProjectActions'","'./project-actions.mjs'")
   writeFileSync(join(tmp,"project-actions.mjs"),"export const ProjectLinkButton = () => null")

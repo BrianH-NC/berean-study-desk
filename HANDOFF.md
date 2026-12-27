@@ -1,3 +1,7 @@
+## Studies cover artwork — 2026-12-27 (1.36.1)
+
+Reconciles the outstanding Studies cover-art fix with 1.36.0. The cover importer accepts a large framed illustration with one or more inner drawing shapes, even when there are no small details. Re-read the affected studies from their stored Reading Edition to restore their cover drawings. The interior figure rules are unchanged. No database or function change.
+
 ## Doctrine Check levels — 2026-12-26 (1.36.0)
 
 See [DOCTRINE_ASSESSMENT_MODES.md](DOCTRINE_ASSESSMENT_MODES.md). Quick Check is default; optional Research Check retrieves actual provider citations and Textual Analysis uses supplied excerpts. Existing reports are unchanged. The v2 contract keeps old clients compatible during deployment. No new migration or OAuth changes.

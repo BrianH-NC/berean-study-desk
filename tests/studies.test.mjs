@@ -156,3 +156,27 @@ test('series standards default to Brian’s prompts, with the Israel emphasis fo
   assert.doesNotMatch(standardsFor({ title: 'The Heart of a King · Judah' }, 'character'), /sin of Jeroboam/)
   assert.equal(standardsFor({ standards: 'My own words' }, 'workbook'), 'My own words')
 })
+
+test('cover art made of one large shape is imported without requiring small details', () => {
+  const pages = workbookPages()
+  pages[0].drawings = [
+    { x0: 39, y0: 240, x1: 357, y1: 420, curved: true },
+    { x0: 95, y0: 260, x1: 295, y1: 400, curved: true },
+  ]
+  assert.deepEqual(figureFrames(pages[0]).map(f => [f.detail, f.inner]), [[0, 1]])
+  const { content } = parseStudyPages(pages)
+  assert.equal(content.cover.title, 'The Test Study')
+  assert.deepEqual(content.cover.region, { page: 0, x0: 36, y0: 237, x1: 360, y1: 423 })
+  const regions = figureRegions(content)
+  assert.equal(regions.length, 1)
+  const img = { src: 'data:image/png;base64,AA', width: 324, height: 186 }
+  applyFigureImages(content, regions, [img])
+  assert.deepEqual(content.cover.image, img)
+  assert.equal(content.cover.region, undefined)
+})
+
+test('an empty decorative cover frame does not create a picture', () => {
+  const pages = workbookPages()
+  pages[0].drawings = [{ x0: 39, y0: 240, x1: 357, y1: 420, curved: true }]
+  assert.equal(parseStudyPages(pages).content.cover.region, undefined)
+})

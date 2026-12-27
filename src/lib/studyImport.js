@@ -275,7 +275,9 @@ export function parseStudyPages(pages, { filename = '' } = {}) {
   const partCluster = clusters.filter(c => main && c.sizes[0] > main.sizes[main.sizes.length - 1]).sort((a, b) => b.sizes[0] - a.sizes[0])[0]
   const partMin = partCluster ? partCluster.sizes[0] - 0.3 : Infinity
 
-  const coverFig = pages[0] ? figureFrames(pages[0]).filter(f => f.detail >= 2).sort((a, b) => boxArea(b) - boxArea(a))[0] : null
+  // The cover's picture panel: its largest frame that holds a drawing (some cover art is
+  // a few large shapes, with no small marks).
+  const coverFig = pages[0] ? figureFrames(pages[0]).filter(f => f.detail >= 2 || f.inner >= 1).sort((a, b) => boxArea(b) - boxArea(a))[0] : null
   const cover = parseCover(coverFig ? allLines[0].filter(l => !lineIn(l, coverFig)) : allLines[0], body)
   if (coverFig) cover.region = { page: 0, ...padded(coverFig, pages[0]) }
   const sections = []

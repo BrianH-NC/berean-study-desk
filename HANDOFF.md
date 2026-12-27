@@ -1,3 +1,7 @@
+## Restored Study Sessions — 2026-12-27 (1.37.0)
+
+Study Sessions is a primary navigation destination again, with a searchable, sortable index, rename, reversible archive and restore. The Bible has direct start/open controls; the old layouts URL remains a quick-picker link. Today resumes the most recently accessed active session. No new table, migration, or Edge Function. Existing rows and linked note/sermon IDs are unchanged; management metadata is stored in the existing state JSON, and saves retain unknown keys with optimistic timestamp protection. See STUDY_SESSIONS_AND_RECOVERY.md.
+
 ## Studies cover artwork — 2026-12-27 (1.36.1)
 
 Reconciles the outstanding Studies cover-art fix with 1.36.0. The cover importer accepts a large framed illustration with one or more inner drawing shapes, even when there are no small details. Re-read the affected studies from their stored Reading Edition to restore their cover drawings. The interior figure rules are unchanged. No database or function change.

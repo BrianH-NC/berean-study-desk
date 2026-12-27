@@ -16,7 +16,7 @@ import {preferencesFor,orderedTranslations} from '../lib/preferences'
 import SermonBiblePanel from '../components/SermonStudy'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Search as SearchIcon, ChevronLeft, ChevronRight, Copy, NotebookPen, X, Loader2, BookOpen, Link2, Languages, FileText, MapPin, Clock, ChartColumn, ChevronDown, Columns3, SlidersHorizontal, Maximize2, Minimize2, Highlighter, LayoutTemplate, FolderOpen, Brain } from 'lucide-react'
+import { Search as SearchIcon, ChevronLeft, ChevronRight, Copy, NotebookPen, X, Loader2, BookOpen, Link2, Languages, FileText, MapPin, Clock, ChartColumn, ChevronDown, Columns3, SlidersHorizontal, Maximize2, Minimize2, Highlighter, NotebookTabs, FolderOpen, Brain } from 'lucide-react'
 import {
   OT_BOOKS,
   NT_BOOKS,
@@ -299,8 +299,10 @@ export default function BibleStudy() {
   const [verseColors, setVerseColors] = useState({})
   const [hlPickerOpen, setHlPickerOpen] = useState(false)
   const [hlListOpen, setHlListOpen] = useState(false)
-  // /study-sessions redirects here with ?layouts so the saved layouts show.
+  // Keep old /bible?layouts=1 bookmarks working as a session picker.
   const [layoutsOpen, setLayoutsOpen] = useState(() => searchParams.has('layouts'))
+  useEffect(() => { if (searchParams.has('layouts')) setLayoutsOpen(true) }, [searchParams])
+  const sessionSwitchRef = useRef(null)
   const [hlStatus, setHlStatus] = useState('')
   const [scrollVerse, setScrollVerse] = useState(null)
   // Below 1100px the study panel is a bottom sheet over the text instead of a
@@ -720,12 +722,24 @@ export default function BibleStudy() {
   const draftNote = (analysis = false) => navigate('/notebook/new', {state:{sermon_id:searchParams.get('sermon'),ref:selectionRef || passageRef, body:analysis ? 'Observations\n\nThemes and repeated words:\n\nPeople and places:\n\nWhat does this reveal about God?\n\nApplication:\n' : selectionText ? `“${selectionText}”` : ''}})
   const columns = [{id:readingTranslation, meta:readingMeta, entry:{status:verses === null?'loading':'ready', verses:displayedVerses, copyright:verses?.copyright}}, ...(showCompare ? compareIds.filter(id=>id!==readingTranslation).map(id=>({id,meta:ALL_TRANSLATIONS.find(t=>t.id===id),entry:compareData[id]})) : [])]
   const sessionState={book,chapter,verseRange,translation:readingTranslation,compare:compareIds,parallel:showCompare,commentaryId,showCommentary,showCrossRefs,sermonId:sessionSermonId,noteId:sessionNoteId}
-  // Start from the live URL: closing the dialog and opening a layout land before
+  // Start from the live URL: closing the dialog and opening a session land before
   // the next render, and the router's own params would still be the old ones.
   const updateParams=(change,options)=>{const p=new URLSearchParams(window.location.search);change(p);setSearchParams(p,options)}
-  function saveLayout(){updateParams(p=>{p.delete('layouts');p.delete('session');p.set('study','new')})}
-  async function openLayout(row){try{await sessionSaveRef.current?.flush()}catch{/* The note keeps its own unsaved warning. */}updateParams(p=>{p.delete('layouts');p.delete('study');p.set('session',row.id)})}
-  function closeLayouts(){setLayoutsOpen(false);updateParams(p=>p.delete('layouts'),{replace:true})}
+  function startSession(){
+    setSessionNoteId(''); setSessionSermonId(searchParams.get('sermon') || '')
+    updateParams(p=>{p.delete('layouts');p.delete('session');p.set('study','new')})
+  }
+  async function openSession(row){
+    if (searchParams.get('session') === row.id) { closeLayouts(); return true }
+    if (sessionSwitchRef.current && !(await sessionSwitchRef.current())) return false
+    updateParams(p=>{
+      for (const key of ['layouts','study','book','chapter','verse','verseEnd','reading','plan','day','sermon']) p.delete(key)
+      p.set('session',row.id)
+    })
+    setLayoutsOpen(false)
+    return true
+  }
+  function closeLayouts(){setLayoutsOpen(false);if(new URLSearchParams(window.location.search).has('layouts'))updateParams(p=>p.delete('layouts'),{replace:true})}
   function restoreSession(state){
     const validBook=CANONICAL_BOOKS.includes(state.book)?state.book:'John'
     goTo(validBook,Math.max(1,Number(state.chapter)||1),state.verseRange?.start,state.verseRange?.end)
@@ -790,8 +804,12 @@ export default function BibleStudy() {
       </form>
       <AccountLink user={user}/>
     </div>
-    <header className="bible-title"><h1>Bible</h1></header>
-    {sessionMode?<StudySessionBar state={sessionState} onRestore={restoreSession} onReady={setSessionReady} onNote={setSessionNoteId} onSermon={setSessionSermonId} saveRef={sessionSaveRef}/>:null}
+    <header className="bible-title bible-session-heading"><h1>Bible</h1><div className="bible-session-actions" aria-label="Study sessions">
+      {!sessionMode && <button type="button" className="btn btn-primary" onClick={startSession}><NotebookTabs size={18} aria-hidden="true"/>Start study session</button>}
+      <button type="button" className="btn btn-secondary" onClick={()=>setLayoutsOpen(true)}><FolderOpen size={18} aria-hidden="true"/>Open session</button>
+    </div></header>
+    {sessionMode?<StudySessionBar state={sessionState} onRestore={restoreSession} onReady={setSessionReady} onNote={setSessionNoteId} onSermon={setSessionSermonId} saveRef={sessionSaveRef} switchRef={sessionSwitchRef}/>:null}
+    {layoutsOpen && <LayoutList userId={user.id} onClose={closeLayouts} onOpen={openSession}/>}
     {refError && <p role="alert">{refError}</p>}
     {sessionMode&&!sessionReady?<p role="status">Select a saved session or retry opening it above.</p>:viewMode === 'Read' ? <div className={`bible-grid ${sessionMode?'is-session':searchParams.get('sermon')?'is-sermon':'is-desk'} ${columns.length>1?'':'is-single'}`}>
       {showCommentaryCompare && compareVerses.length > 0 && <CommentaryCompare book={book} chapter={chapter} verses={compareVerses} defaulted={!selectedSorted.length} noteTarget={noteTarget} onGoTo={(...target) => { setShowCommentaryCompare(false); goTo(...target) }} onClose={() => setShowCommentaryCompare(false)} />}
@@ -821,11 +839,6 @@ export default function BibleStudy() {
                   <div className="bible-view-checks is-list">{HIGHLIGHT_OPTIONS.map(o=><div className="bible-view-hl-row" key={o.key}><label title={o.help}><input type="checkbox" checked={highlights[o.key]} onChange={()=>toggleHighlight(o.key)}/><span className={`study-hl study-hl-${o.key}`}>{o.label}</span></label><select aria-label={`${o.label} color`} value={highlights.colors[o.key]} onChange={e=>setAutoColor(o.key,e.target.value)}>{HIGHLIGHT_PALETTE.map(c=><option key={c.key} value={c.key}>{c.name}</option>)}</select></div>)}</div>
                   <p className="bible-muted">Worked out from the wording of each translation, so treat them as a reading aid.</p>
                   <button type="button" className="btn btn-secondary" onClick={()=>{setViewOpen(false);setHlListOpen(true)}}><Highlighter size={16} aria-hidden="true"/>My highlights</button>
-                </section>
-                <section>
-                  <h3>Layouts</h3>
-                  <p className="bible-muted">Keep this passage with its translations, commentary, sermon and note, and come back to it later.</p>
-                  <div className="bible-view-layout-actions">{!sessionMode&&<button type="button" className="btn btn-secondary" onClick={()=>{setViewOpen(false);saveLayout()}}><LayoutTemplate size={16} aria-hidden="true"/>Save this layout</button>}<button type="button" className="btn btn-secondary" onClick={()=>{setViewOpen(false);setLayoutsOpen(true)}}><FolderOpen size={16} aria-hidden="true"/>Open a layout</button></div>
                 </section>
                 <section className="bible-view-actions">
                   <button type="button" className="btn btn-secondary" aria-pressed={versePanel?.kind==='interlinear'} disabled={!displayedVerses?.length} onClick={()=>{setViewOpen(false);versePanel?.kind==='interlinear'?setVersePanel(null):openVersePanel('interlinear')}}><Languages size={16} aria-hidden="true"/>Interlinear</button>
@@ -857,7 +870,6 @@ export default function BibleStudy() {
           {isPhone && selectedSorted.length===0 && <button type="button" ref={studyToggleRef} className="btn btn-primary bible-study-toggle bible-study-fab" aria-expanded={studySheetOpen} aria-controls="bible-study-panel" onClick={()=>openStudy()}><BookOpen size={18} aria-hidden="true"/>Study</button>}
           {copied && <p role="status">Copied!</p>}
           <p className="bible-hl-status" role="status">{hlStatus}</p>
-          {layoutsOpen && <LayoutList userId={user.id} onClose={closeLayouts} onOpen={openLayout}/>}
           {hlListOpen && <HighlightList labels={labels} bookOrder={CANONICAL_BOOKS} onClose={()=>setHlListOpen(false)} onOpen={r=>{goTo(r.book,r.chapter);setScrollVerse({book:r.book,chapter:r.chapter,verse:r.start})}}/>}
           <small className="bible-attribution">BSB is public domain. ESV® via Crossway; NIV/NLT/CSB/NKJV/MSG/AMP/CEV/NASB 2020 via API.Bible; other translations via Free Use Bible API.</small>
         </div>

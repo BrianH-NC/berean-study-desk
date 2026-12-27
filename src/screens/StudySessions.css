@@ -44,3 +44,33 @@
    the pinned note stops there instead of sliding over "Connected to…" below. */
 .is-session .session-note-column{grid-column:2;grid-row:2;align-self:stretch;min-width:0}
 @media(max-width:760px){.is-session .session-note-column{grid-column:1;grid-row:2}}
+
+/* The restored session index uses the same surface and spacing as Today. */
+.sessions-page-head { margin-bottom:24px }
+.sessions-page-head h1 { margin:0 0 5px }
+.sessions-muted { color:var(--bsd-muted); margin:0; overflow-wrap:anywhere; font-size:14px }
+.sessions-toolbar { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:16px }
+.sessions-filters { display:flex; flex-wrap:wrap; gap:6px }
+.sessions-filters .btn[aria-pressed=true] { background:var(--bsd-selected); color:var(--bsd-forest); border-color:var(--bsd-forest) }
+.sessions-search { display:flex; flex:1 1 240px; gap:8px; align-items:center; min-width:0; color:var(--bsd-muted) }
+.sessions-search svg { flex:none }
+.sessions-search input { flex:1; min-width:0 }
+.sessions-sort { width:auto; max-width:100%; min-width:145px }
+.session-card { display:flex; flex-direction:column; justify-content:space-between; min-width:0; gap:12px }
+.session-card h2 { overflow-wrap:anywhere; margin:0 0 5px; font:600 20px/1.35 Literata,serif }
+.sessions-passage { color:var(--bsd-charcoal); font-size:14px; margin:0 0 6px; overflow-wrap:anywhere }
+.session-links { display:flex; gap:10px; flex-wrap:wrap; color:var(--bsd-muted); font-size:13px }
+.session-links:empty { display:none }
+.session-links span { display:inline-flex; align-items:center; gap:5px }
+.session-card .btn,.sessions-toolbar .btn,.sessions-page-head .btn { min-height:44px }
+.session-rename { display:flex; flex-direction:column; gap:10px }
+.session-rename label { display:flex; flex-direction:column; gap:5px }
+.session-empty { padding:24px; margin-top:12px; align-items:flex-start; gap:12px }
+.sessions-error { color:var(--verdict-concern-text); margin:12px 0 }
+@media(max-width:640px) {
+  .sessions-page-head { align-items:flex-start!important; gap:12px!important; margin-bottom:16px }
+  .sessions-page-head h1 { font-size:26px }
+  .session-list { grid-template-columns:minmax(0,1fr) }
+  .sessions-search { flex-basis:100% }
+  .session-card .session-actions .btn { flex:0 1 auto; white-space:normal }
+}

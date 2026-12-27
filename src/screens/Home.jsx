@@ -1,7 +1,7 @@
 import { assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Brain, Check, ChevronRight, LibraryBig, Mic, NotebookPen, Play, Plus, ShieldCheck, Tag, Users } from 'lucide-react'
+import { Brain, Check, ChevronRight, LibraryBig, Mic, NotebookPen, NotebookTabs, Play, Plus, ShieldCheck, Tag, Users } from 'lucide-react'
 import { useAuth } from '../App'
 import { supabase } from '../lib/supabase'
 import { fetchVerseOfTheDay } from '../lib/votd'
@@ -12,6 +12,8 @@ import { MCHEYNE_DAYS, MCHEYNE_TITLE, isMcheynePlan, mcheynePlanItems, mcheyneSt
 import { verdictClass } from '../lib/verdict'
 import { DGROUP_DOCS, docStatus, passageLabel } from '../lib/dgroup'
 import { needsShelfLabel } from '../lib/shelfLabels'
+import { listStudySessions } from '../lib/studySessions'
+import { sessionPassage, sessionTranslations, sessionUrl, NEW_SESSION_URL, visibleStudySessions } from '../lib/studySessionModel'
 import './Today.css'
 
 const greeting = (date = new Date()) => date.getHours() < 12 ? 'Good morning' : date.getHours() < 17 ? 'Good afternoon' : 'Good evening'
@@ -60,6 +62,15 @@ export default function Home() {
   const [data, setData] = useState(null)
   const [votd, setVotd] = useState(null)
   const [capture, setCapture] = useState('')
+  const [sessions, setSessions] = useState(null)
+  const [sessionError, setSessionError] = useState(false)
+  useEffect(() => {
+    let active = true
+    setSessions(null); setSessionError(false)
+    listStudySessions(user.id).then(rows => { if (active) setSessions(rows) }).catch(() => { if (active) { setSessions([]); setSessionError(true) } })
+    return () => { active = false }
+  }, [user.id])
+  const latestSession = useMemo(() => visibleStudySessions(sessions)[0] || null, [sessions])
   const name = (user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
 
   useEffect(() => { let active = true; ownedRows('reading_plans', user.id).then(rows => { if (active) setPlans(rows) }).catch(e => { if (active) { setPlans([]); setPlanError(e.message) } }); return () => { active = false } }, [user.id])
@@ -107,6 +118,10 @@ export default function Home() {
         {plans === null ? <section className="today-card" role="status">Loading your readings…</section> : mcheyne ? <PlanCard plan={mcheyne} onToggle={toggle} busy={busy} /> : <PlanSetup onStart={start} busy={busy} />}
         {others.length > 0 && <section className="today-card" aria-labelledby="plans-heading"><div className="today-row"><h2 id="plans-heading" className="today-h2">Reading plans</h2><Link to="/reading-plans">All plans</Link></div>
           <div className="plan-due-list">{others.map(due => <PlanDueRow key={due.plan.id} due={due} onChange={row => setPlans(rows => rows.map(p => p.id === row.id ? row : p))} />)}</div></section>}
+        <section className="today-card today-study-session" aria-labelledby="today-session-heading">
+          <div className="today-row"><h2 id="today-session-heading" className="today-h2">Continue studying</h2><Link to="/study-sessions">All sessions</Link></div>
+          {sessions === null ? <p role="status" className="today-muted">Loading study sessions…</p> : sessionError ? <p className="today-muted">Study sessions could not load. <Link to="/study-sessions">Open sessions</Link> to retry.</p> : latestSession ? <Link className="today-tile" to={sessionUrl(latestSession)}><span className="today-tile-icon"><NotebookTabs size={20} aria-hidden="true"/></span><span><strong>{latestSession.title}</strong><span className="today-muted">{[sessionPassage(latestSession), ...sessionTranslations(latestSession)].join(' · ')}</span></span><ChevronRight size={18} aria-hidden="true"/></Link> : <p className="today-muted">No active study sessions. <Link to={NEW_SESSION_URL}>Start a study session</Link>.</p>}
+        </section>
         {data?.due > 0 && <Link className="today-card today-review" to="/review"><span className="today-tile-icon"><Brain size={20} aria-hidden="true" /></span><span><span className="today-kicker">Review &amp; memorize</span><strong>{data.due} card{data.due === 1 ? '' : 's'} due today</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {data?.unlabeled > 0 && <Link className="today-card today-review" to="/shelf/labels/review"><span className="today-tile-icon"><Tag size={20} aria-hidden="true" /></span><span><span className="today-kicker">Library</span><strong>{data.unlabeled} print book{data.unlabeled === 1 ? '' : 's'} need{data.unlabeled === 1 ? 's' : ''} a shelf label</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {(data?.sermon || data?.group) && <section className="today-card" aria-labelledby="week-heading"><h2 id="week-heading" className="today-h2">This week</h2><div className="today-week">

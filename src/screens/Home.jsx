@@ -1,3 +1,4 @@
+import {readCharacterSaved,findCharacter,characterUrl,roleLabel} from '../lib/characterModel'
 import { assessmentVerdictLabel } from '../../supabase/functions/_shared/doctrineFramework.js'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -75,6 +76,7 @@ export default function Home() {
   const latestSession = useMemo(() => visibleStudySessions(sessions)[0] || null, [sessions])
   const latestInductive = useMemo(() => visibleStudySessions(sessions).find(row => { const study=normalizeInductive(row.state?.inductive); return study && !studyProgress(study).finished }) || null, [sessions])
   const guided = normalizeInductive(latestInductive?.state?.inductive)
+  const recentCharacter = findCharacter(readCharacterSaved(user.id).recent[0])
   const name = (user?.user_metadata?.display_name || user?.user_metadata?.full_name || '').trim().split(/\s+/)[0]
 
   useEffect(() => { let active = true; ownedRows('reading_plans', user.id).then(rows => { if (active) setPlans(rows) }).catch(e => { if (active) { setPlans([]); setPlanError(e.message) } }); return () => { active = false } }, [user.id])
@@ -128,6 +130,7 @@ export default function Home() {
           {!sessionError && latestInductive && guided && <Link className="today-tile" to={sessionUrl(latestInductive)}><span className="today-tile-icon"><NotebookPen size={20} aria-hidden="true"/></span><span><span className="today-muted">Resume guided study · {studyProgress(guided).complete}/5 complete</span><strong>{latestInductive.id===latestSession?.id?stageById(guided.stage).title:latestInductive.title}</strong><span className="today-muted">{guided.anchor} · {stageById(guided.stage).title}</span></span><ChevronRight size={18} aria-hidden="true"/></Link>}
         </section>
         <ResearchToday userId={user.id}/>
+        {recentCharacter&&<section className="today-card"><div className="today-row"><h2 className="today-h2">Continue exploring</h2><Link to="/characters">All characters</Link></div><Link className="today-tile" to={characterUrl(recentCharacter)}><span className="today-tile-icon"><Users size={20}/></span><span><strong>{recentCharacter.name}</strong><span className="today-muted">{roleLabel(recentCharacter)}</span></span><ChevronRight size={18}/></Link></section>}
         {data?.due > 0 && <Link className="today-card today-review" to="/review"><span className="today-tile-icon"><Brain size={20} aria-hidden="true" /></span><span><span className="today-kicker">Review &amp; memorize</span><strong>{data.due} card{data.due === 1 ? '' : 's'} due today</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {data?.unlabeled > 0 && <Link className="today-card today-review" to="/shelf/labels/review"><span className="today-tile-icon"><Tag size={20} aria-hidden="true" /></span><span><span className="today-kicker">Library</span><strong>{data.unlabeled} print book{data.unlabeled === 1 ? '' : 's'} need{data.unlabeled === 1 ? 's' : ''} a shelf label</strong></span><ChevronRight size={18} aria-hidden="true" /></Link>}
         {(data?.sermon || data?.group) && <section className="today-card" aria-labelledby="week-heading"><h2 id="week-heading" className="today-h2">This week</h2><div className="today-week">

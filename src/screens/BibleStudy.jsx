@@ -1,3 +1,4 @@
+import CharacterContextButton from '../components/CharacterContextButton'
 import {inductiveUrl} from '../lib/inductiveModel'
 import AtlasContextButton from '../components/AtlasContextButton'
 import { selectionReference } from '../lib/passageMatch'
@@ -989,6 +990,7 @@ export default function BibleStudy() {
           <button onClick={()=>draftNote(true)}><ChartColumn/>Passage Analysis <small>Guided note</small></button>
           <AtlasContextButton reference={connectedRef} label="Biblical Maps" view="map" className=""/>
           <AtlasContextButton reference={connectedRef} label="Timeline" view="timeline" className=""/>
+          <CharacterContextButton reference={connectedRef} text={(displayedVerses||[]).filter(v=>inRange(v)&&(!selectedSorted.length||selectedSorted.includes(v.number))).map(v=>v.text).join(" ")} label="Character Explorer" className=""/>
         </div><div className="flex flex-wrap gap-2"><button className="btn btn-secondary" onClick={()=>selectTab('commentary')}>Open commentary</button><button className="btn btn-secondary" aria-haspopup="dialog" disabled={!compareVerses.length} onClick={()=>setShowCommentaryCompare(true)}>Compare commentaries</button></div></StudySection><StudySection title="Quick Insights" className="bible-card bible-card-insights"><p className="bible-muted">Questions to guide your study of {passageRef}.</p><dl className="bible-insights"><dt>Key Themes</dt><dd>Which words or ideas are repeated?</dd><dt>Key People</dt><dd>Who is speaking, acting, or being addressed?</dd><dt>Key Places</dt><dd>Where does this passage take place?</dd><dt>Key Doctrines</dt><dd>What does this reveal about God and His work?</dd></dl><button className="btn btn-ghost" onClick={()=>draftNote(true)}>Capture your insights →</button></StudySection></>}
         </div>
       </aside>

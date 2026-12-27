@@ -1,3 +1,4 @@
+import {findCharacter,characterUrl} from '../lib/characterModel'
 import {useEffect,useMemo,useState} from 'react'
 import {Link,useLocation,useNavigate,useSearchParams} from 'react-router-dom'
 import {ArrowLeft,Check,ChevronRight,FileDown,Printer} from 'lucide-react'
@@ -24,7 +25,8 @@ export default function InductiveStudy(){
 export function InductiveEntry({user,params,initialNotice=''}){
  const navigate=useNavigate(),id=params.get('session'),prefs=preferencesFor(user)
  const [row,setRow]=useState(null),[loading,setLoading]=useState(!!id),[error,setError]=useState(''),[busy,setBusy]=useState(false),[retry,setRetry]=useState(0)
- const [title,setTitle]=useState(''),[ref,setRef]=useState(params.get('ref')||''),[translation,setTranslation]=useState(prefs.translation),[notice,setNotice]=useState(initialNotice)
+ const initialCharacter=findCharacter(params.get('character'))
+ const [title,setTitle]=useState(initialCharacter?initialCharacter.name+' — Character Study':''),[ref,setRef]=useState(params.get('ref')||''),[translation,setTranslation]=useState(prefs.translation),[notice,setNotice]=useState(initialNotice)
  useEffect(()=>{if(!id)return;if(!UUID.test(id)){setError('Invalid study session link.');setLoading(false);return}
  let live=true;setLoading(true);getStudySession(user.id,id).then(r=>{if(!live)return;setRow(r);setTitle(r.title||'');setRef(params.get('ref')||sessionPassage(r).replace('Passage not set',''));setTranslation(r.state?.translation||prefs.translation);setError('')}).catch(e=>{if(live)setError('Could not open study session: '+e.message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[id,user.id,retry])
  const existing=normalizeInductive(row?.state?.inductive)
@@ -35,7 +37,7 @@ export function InductiveEntry({user,params,initialNotice=''}){
  if(row?.state?.inductive)return <div className="page inductive-page"><h1>Inductive study unavailable</h1><p>This study uses an unrecognized data format. No data has been changed. Export your data in Settings or return to the original freeform session.</p><Link to={'/bible?session='+row.id}>Open original session</Link></div>
  async function start(e){e.preventDefault();if(busy)return;setBusy(true);setError('')
   try{
-   const study=params.get('study'),section=params.get('section'),source=UUID.test(study||'')?{title:'Imported or authored study',url:'/studies/'+study+(section?'#'+encodeURIComponent(section):'')}:null
+   const study=params.get('study'),section=params.get('section'),source=UUID.test(study||'')?{title:'Imported or authored study',url:'/studies/'+study+(section?'#'+encodeURIComponent(section):'')}:initialCharacter?{title:'Character Explorer · '+initialCharacter.name,url:characterUrl(initialCharacter)}:null
    const state=makeInductive(ref,translation,source),first=parseInductiveAnchor(state.anchor).pages[0]
    // Enabling guided mode merges only the new key into an existing session.
    // New rows get a normal Bible reader configuration so Freeform stays usable.

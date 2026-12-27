@@ -4,6 +4,7 @@ import { ProjectRouteActions } from './components/ResearchProjectActions'
 import { ResearchProjectsIndex, ResearchProjectDetail } from './screens/ResearchProjects'
 const WordStudyPage = lazy(() => import('./screens/WordStudyPage'))
 const Atlas = lazy(() => import('./screens/Atlas'))
+const Characters = lazy(() => import('./screens/Characters'))
 const StudyReview = lazy(() => import('./screens/StudyReview'))
 const InductiveStudy = lazy(() => import('./screens/InductiveStudy'))
 const StudySessions = lazy(() => import('./screens/StudySessions'))
@@ -116,6 +117,8 @@ function ProtectedLayout() {
           <Route path="/review" element={<StudyReview />} />
           <Route path="/bible" element={<BibleStudy />} />
           <Route path="/atlas" element={<Atlas />} />
+          <Route path="/characters" element={<Characters />} />
+          <Route path="/characters/:id" element={<Characters />} />
           <Route path="/search" element={<Search />} />
           <Route path="/sermons" element={<SermonIndex />} />
           <Route path="/sermons/new" element={<SermonComposer />} />

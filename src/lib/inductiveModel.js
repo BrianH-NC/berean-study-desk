@@ -57,9 +57,9 @@ export function parseInductiveAnchor(input){
  if(pages.length>12)throw Error('Choose up to 12 chapters for one guided study; use another session for a larger study.')
  return {reference:matches.map(m=>m.label||m.raw).join('; '),pages}
 }
-export function inductiveUrl({session,ref,project,study,section}={}){
+export function inductiveUrl({session,ref,project,study,section,character}={}){
  const p=new URLSearchParams()
- for(const [k,v] of Object.entries({session,ref,project,study,section}))if(v)p.set(k,String(v))
+ for(const [k,v] of Object.entries({session,ref,project,study,section,character}))if(v)p.set(k,String(v))
  return INDUCTIVE_PATH+(p.size?'?'+p:'')
 }
 export function safeEvidenceUrl(url){

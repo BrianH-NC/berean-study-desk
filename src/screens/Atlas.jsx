@@ -1,3 +1,4 @@
+import CharacterContextButton from '../components/CharacterContextButton'
 import {useEffect,useMemo,useRef,useState} from 'react'
 import {useSearchParams} from 'react-router-dom'
 import {Map as MapIcon,Clock,Landmark,Search,Star,Printer,Bookmark,Trash2,ExternalLink,MapPin,ChevronRight,BookOpen,Filter} from 'lucide-react'
@@ -14,10 +15,11 @@ const regionLabels={wide:'Near East & Mediterranean',east:'Near East',levant:'Is
 const recordType=r=>r.type==='place'?r.kind==='city'?'Place':r.kind==='region'?'Region':'Physical feature':r.type==='event'?r.track:r.kind
 function initialView(params){
  const item=findRecord(params.get('item'))
- const view=VIEWS.some(v=>v[0]===params.get('view'))?params.get('view'):item?.type==='event'?'timeline':item?.type==='artifact'?'archaeology':'map'
+ const journey=ROUTES.find(r=>r.id===params.get('route'))
+ const view=journey?'map':VIEWS.some(v=>v[0]===params.get('view'))?params.get('view'):item?.type==='event'?'timeline':item?.type==='artifact'?'archaeology':'map'
  const reference=params.get('ref')||''
- const period=PERIODS.some(p=>p.id===params.get('period'))?params.get('period'):reference?'all':item?.periods?.[0]||'divided'
- return {view,period,reference,query:'',certainty:'all',track:'all',selected:item?.id||'',route:'',favoritesOnly:false,layers:{...DEFAULT_LAYERS},bounds:item?fitPoints(relatedPlaces(item).map(p=>p.point),REGIONAL_BOUNDS[PERIODS.find(p=>p.id===period)?.region]):REGIONAL_BOUNDS[PERIODS.find(p=>p.id===period)?.region]||REGIONAL_BOUNDS.wide}
+ const period=journey?journey.period:PERIODS.some(p=>p.id===params.get('period'))?params.get('period'):reference?'all':item?.periods?.[0]||'divided'
+ return {view,period,reference,query:'',certainty:'all',track:'all',selected:item?.id||'',route:journey?.id||'',favoritesOnly:false,layers:{...DEFAULT_LAYERS},bounds:journey?fitPoints(journey.places.map(findPlace).filter(Boolean).map(p=>p.point)):item?fitPoints(relatedPlaces(item).map(p=>p.point),REGIONAL_BOUNDS[PERIODS.find(p=>p.id===period)?.region]):REGIONAL_BOUNDS[PERIODS.find(p=>p.id===period)?.region]||REGIONAL_BOUNDS.wide}
 }
 export default function Atlas(){
  const user=useAuth(),[params,setParams]=useSearchParams()
@@ -46,7 +48,7 @@ export function AtlasWorkspace({user,params,setParams}){
  const routes=ROUTES.filter(r=>state.period==='all'||r.period===state.period)
  function update(patch,{url=false}={}){
    const next={...state,...patch};setState(next)
-   if(url){const p=new URLSearchParams({view:next.view,period:next.period});if(next.selected)p.set('item',next.selected);if(next.reference)p.set('ref',next.reference);initialKey.current=p.toString();setParams(p,{replace:true})}
+   if(url){const p=new URLSearchParams({view:next.view,period:next.period});if(next.selected)p.set('item',next.selected);if(next.reference)p.set('ref',next.reference);if(next.route)p.set('route',next.route);initialKey.current=p.toString();setParams(p,{replace:true})}
  }
  function changePeriod(period){
    const p=PERIODS.find(p=>p.id===period)
@@ -63,7 +65,7 @@ export function AtlasWorkspace({user,params,setParams}){
  }
  function selectRoute(id){
   const route=ROUTES.find(r=>r.id===id)
-  if(!route){update({route:''});return}
+  if(!route){update({route:''},{url:true});return}
   update({route:id,view:'map',period:route.period,selected:current&&recordPeriod(current,route.period)?current.id:'',layers:{...state.layers,journey:true},bounds:fitPoints(route.places.map(findPlace).filter(Boolean).map(p=>p.point))},{url:true})
  }
  function persist(next,message){
@@ -113,7 +115,7 @@ export function AtlasWorkspace({user,params,setParams}){
       {current.catalog&&<p className="atlas-meta">{current.catalog}</p>}{current.location&&<p className="atlas-meta">{current.location}</p>}
       <section className="atlas-detail-section"><h3>Scripture</h3><div className="atlas-ref-links">{referenceLinks(current.refs).map(ref=><a key={ref.label} href={ref.url} target="_blank" rel="noopener noreferrer" title="Open Bible Study in a new tab">{ref.label} <ExternalLink size={12}/></a>)}</div></section>
       <section className="atlas-detail-section"><h3>Sources</h3>{current.source&&<a href={current.source} target="_blank" rel="noopener noreferrer">{current.id.endsWith('-region')?'Historical source':'OpenBible place identification'} <ExternalLink size={12}/></a>}{current.sources?.map(id=>{const s=SOURCES[id];return s?.url?<a key={id} href={s.url} target="_blank" rel="noopener noreferrer">{s.title} <ExternalLink size={12}/></a>:<span key={id}>{s?.title}</span>})}</section>
-      <div className="atlas-detail-actions atlas-no-print">{current.type!=='place'&&relatedPlaces(current).length>0&&<button className="btn btn-secondary" type="button" onClick={()=>changeView('map')}><MapPin size={16}/>Show on map</button>}<StudyCaptureActions key={current.id} userId={user.id} capture={atlasCapture(current,window.location.origin)}/></div>
+      <div className="atlas-detail-actions atlas-no-print">{current.type!=='place'&&relatedPlaces(current).length>0&&<button className="btn btn-secondary" type="button" onClick={()=>changeView('map')}><MapPin size={16}/>Show on map</button>}<CharacterContextButton reference={current.refs?.join("; ")} text={current.name} label="Related characters" hideIfEmpty/><StudyCaptureActions key={current.id} userId={user.id} capture={atlasCapture(current,window.location.origin)}/></div>
       <section className="atlas-detail-section atlas-no-print"><h3>Related atlas records</h3>{related.slice(0,8).map(r=><button key={r.id} className="atlas-related-link" type="button" onClick={()=>select(r.id,r.type==='event'?'timeline':r.type==='artifact'?'archaeology':'map',true)}><span>{r.name}<small>{recordType(r)}</small></span><ChevronRight size={15}/></button>)}{!related.length&&<p className="atlas-meta">No related curated records yet.</p>}</section>
       <section className="atlas-detail-section atlas-no-print"><h3>Your Library & Studies</h3>{!library?<p role="status">Looking for related resources…</p>:<>{library.errors.length>0&&<p role="alert">Some saved resources could not load. <button className="atlas-text-button" onClick={()=>setLibraryRetry(n=>n+1)}>Retry</button></p>}{relevantLibrary?.books.map(b=><a key={b.id} href={'/shelf/'+b.id} target="_blank" rel="noopener noreferrer">{b.title}<small>{b.author}</small></a>)}{relevantLibrary?.studies.map(s=><a key={s.id} href={'/studies/'+s.id} target="_blank" rel="noopener noreferrer">{s.title}<small>Study</small></a>)}{!relevantLibrary?.books.length&&!relevantLibrary?.studies.length&&<p className="atlas-meta">No matching catalog records.</p>}</>}<a href={'/search?type=Books&q='+encodeURIComponent(current.name)} target="_blank" rel="noreferrer">Search your Library <ExternalLink size={12}/></a><a href="/search?type=Books&q=atlas" target="_blank" rel="noreferrer">Find biblical atlases <ExternalLink size={12}/></a></section>
       </>:<div className="atlas-detail-empty"><MapPin size={30}/><h2>Explore the atlas</h2><p>Select a place, person, event or archaeological object to see its Scripture references and historical context.</p><p>Dates, regional markers and journey connections are illustrative where evidence is uncertain.</p></div>}

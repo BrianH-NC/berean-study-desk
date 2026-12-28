@@ -3,4 +3,5 @@ a.bsd-account-link .bsd-account-name { overflow:hidden; text-overflow:ellipsis; 
 .bsd-account-link:focus-visible { outline:2px solid var(--bsd-forest); outline-offset:4px; border-radius:5px; }
 .bsd-account-row { display:flex; justify-content:flex-end; padding:18px 28px 0; }
 .heritage-header .bsd-account-link { margin-left:auto; color:inherit; }
-@media(max-width:767px) { .bsd-account-row,.app-main .bsd-account-link { display:none; } .heritage-header .bsd-account-name { display:none; } }
+@media(max-width:1279px) { .bsd-account-row,.app-main .bsd-account-link { display:none; } }
+@media(max-width:767px) { .heritage-header .bsd-account-name { display:none; } }

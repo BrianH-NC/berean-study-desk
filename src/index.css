@@ -401,7 +401,6 @@
  .heritage-sidebar nav { gap:0; }
  .brand-wordmark strong { font-size:1.2rem; }
  .brand-wordmark span { font-size:.65rem; }
- .heritage-sidebar .nav-item[aria-current='page'] { background:var(--bsd-primary-hover); color:#fff; }
 }
 @media(min-width:1280px) { .heritage-sidebar:not(.is-collapsed) { width:220px; } }
 @media(max-width:767px) {

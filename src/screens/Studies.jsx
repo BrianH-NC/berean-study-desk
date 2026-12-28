@@ -86,6 +86,7 @@ export function StudiesIndex() {
       <div><h1>Studies</h1><p className="sd-muted">Your study guides by category and series. Read them here, print either edition, or write a new one.</p></div>
       <div className="sd-actions">
         {rereadable.length > 0 && <button type="button" className="btn btn-ghost" disabled={!!rereading} onClick={rereadAll}><RefreshCw size={16} aria-hidden="true" />Re-read imported</button>}
+        <Link className="btn btn-secondary" to="/studies/studio"><Pencil size={16} aria-hidden="true" />Publishing Studio</Link>
         <Link className="btn btn-secondary" to="/studies/import"><FileUp size={16} aria-hidden="true" />Import PDFs</Link>
         <Link className="btn btn-primary" to="/studies/new"><Sparkles size={16} aria-hidden="true" />New study</Link>
       </div>
@@ -112,7 +113,7 @@ export function StudiesIndex() {
           {fam.series.map(({ series: se, studies: list }) => <div key={se.id} className="sd-series">
             <div className="sd-series-head">
               <div><h4>{se.title}</h4><p className="sd-muted">{TEMPLATES[se.template]?.label || 'Study'} · {list.length} {list.length === 1 ? 'study' : 'studies'}{se.description ? ` · ${se.description}` : ''}</p></div>
-              <div className="sd-actions"><Link className="btn btn-ghost" to={`/studies/series/${se.id}`}><Pencil size={16} aria-hidden="true" />Standards</Link><Link className="btn btn-ghost" to={`/studies/new?series=${se.id}`}><Plus size={16} aria-hidden="true" />Next study</Link></div>
+              <div className="sd-actions"><Link className="btn btn-ghost" to={`/studies/studio?series=${se.id}`}>Studio</Link><Link className="btn btn-ghost" to={`/studies/series/${se.id}`}><Pencil size={16} aria-hidden="true" />Standards</Link><Link className="btn btn-ghost" to={`/studies/new?series=${se.id}`}><Plus size={16} aria-hidden="true" />Next study</Link></div>
             </div>
             {list.length ? <ul className="sd-study-list">{list.map(s => <StudyCard key={s.id} study={s} />)}</ul> : <p className="sd-muted">No studies in this series yet.</p>}
           </div>)}
@@ -191,6 +192,7 @@ export function StudyReader() {
       {study.themes?.length > 0 && <ul className="sd-tags" aria-label="Themes">{study.themes.map(t => <li key={t}><Link to={`/studies?theme=${encodeURIComponent(t)}`}>{t}</Link></li>)}</ul>}
       <div className="sd-cover-bar">
         <EditionButtons files={study.study_files} />
+        <Link className="btn btn-secondary" to={`/studies/studio?study=${study.id}`}><Pencil size={16}/> Copy to Publishing Studio</Link>
         <div className="sd-actions">
           {study.source === 'imported' && (study.study_files || []).some(f => f.edition === 'reading') && <button type="button" className="btn btn-ghost" disabled={!!work} onClick={reread} title="Read this study again from its saved Reading Edition PDF"><RefreshCw size={16} aria-hidden="true" />Re-read PDF</button>}
           <button type="button" className="btn btn-ghost" onClick={() => setEditing(v => !v)}><Pencil size={16} aria-hidden="true" />Details</button>

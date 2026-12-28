@@ -48,6 +48,8 @@ const Topics = lazy(() => import('./screens/TopicWorkspace'))
 const DGroupIndex = lazy(() => import('./screens/DGroup').then(m => ({ default: m.DGroupIndex })))
 const DGroupSession = lazy(() => import('./screens/DGroup').then(m => ({ default: m.DGroupSession })))
 const DGroupPrint = lazy(() => import('./screens/DGroup').then(m => ({ default: m.DGroupPrint })))
+const PublishingStudio = lazy(() => import('./screens/PublishingStudio').then(m => ({ default: m.PublishingStudio })))
+const PublishingManuscript = lazy(() => import('./screens/PublishingStudio').then(m => ({ default: m.PublishingManuscript })))
 const StudiesIndex = lazy(() => import('./screens/Studies').then(m => ({ default: m.StudiesIndex })))
 const StudyReader = lazy(() => import('./screens/Studies').then(m => ({ default: m.StudyReader })))
 const StudyImport = lazy(() => import('./screens/Studies').then(m => ({ default: m.StudyImport })))
@@ -130,6 +132,8 @@ function ProtectedLayout() {
           <Route path="/dgroup/:id" element={<DGroupSession />} />
           <Route path="/dgroup/:id/print/:doc" element={<DGroupPrint />} />
           <Route path="/studies" element={<StudiesIndex />} />
+          <Route path="/studies/studio" element={<PublishingStudio />} />
+          <Route path="/studies/studio/:id" element={<PublishingManuscript />} />
           <Route path="/studies/import" element={<StudyImport />} />
           <Route path="/studies/new" element={<StudyNew />} />
           <Route path="/studies/series/:id" element={<StudySeriesEdit />} />

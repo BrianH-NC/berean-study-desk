@@ -3,6 +3,12 @@
 // entry here: bump the minor version for new features, the patch version for
 // fixes and polish only. Keep wording about what the reader can now do.
 export const CHANGELOG = [
+  {version:'1.43.0',date:'2026-12-27',title:'Study Series & Publishing Studio',changes:[
+    {kind:'new',text:'Plan manuscript roadmaps, copy existing studies without changing their original text, PDFs or responses, and compile selected studies into a book.'},
+    {kind:'new',text:'Edit and reorder structured manuscript sections, add artwork and citations, review formatted sections, autosave drafts and capture immutable revisions.'},
+    {kind:'new',text:'Bring selected saved research evidence, Notes, Library records, Sessions, Atlas and Character context into a source ledger. Request optional Claude editorial suggestions.'},
+    {kind:'new',text:'Create reading, booklet, custom-trim book interior and reflowable EPUB editions with Scripture reference indexes, configurable typography and front matter. Save private publication archives.'},
+  ]},
   {version:'1.42.0',date:'2026-12-27',title:'Biblical Character Explorer',changes:[
     {kind:'new',text:'Explore 108 curated Scripture-linked characters, including the kings of Israel and Judah. Filter by period, testament, role, nation, theme and biblical book.'},
     {kind:'new',text:'Browse original AI-generated portrait artwork, hide portraits, download or optionally generate a new artistic interpretation through a configured image provider.'},

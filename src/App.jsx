@@ -76,7 +76,7 @@ function ProtectedLayout() {
   const { pathname } = useLocation()
   const hasPageAccount = pathname === '/' || pathname === '/shelf' || pathname === '/bible' || pathname === '/sermons' || pathname.startsWith('/checks') || (pathname.startsWith('/notebook') && !pathname.endsWith('/advanced')) || (pathname.startsWith('/topics') && pathname !== '/topics/index')
   return (
-    <div className="flex flex-col md:flex-row min-h-dvh">
+    <div className="flex flex-col xl:flex-row min-h-dvh">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       <Sidebar user={user} />
       <main id="main-content" tabIndex={-1} className="app-main flex-1 min-w-0">

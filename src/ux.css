@@ -105,7 +105,7 @@ body .book-identity h1 { font-size:clamp(24px,2.5vw,32px); }
 .search-result:focus-visible, .notes-toolbar button:focus-visible, .study-form button:focus-visible { outline:3px solid var(--bsd-forest, var(--bsd-forest)); outline-offset:3px; }
 /* Keyboard focus remains visible on parchment, dark navigation, and compact controls. */
 body :is(a,button,input,select,textarea,summary,[tabindex]):focus-visible { outline:3px solid var(--bsd-forest); outline-offset:2px; }
-body .heritage-sidebar :is(a,button):focus-visible { outline-color:var(--bsd-parchment); outline-offset:-3px; }
+body .heritage-sidebar :is(a,button):focus-visible { outline-color:var(--bsd-forest); outline-offset:-3px; }
 body :is(.bible-lookup,.doctrine-topbar) input:focus-visible,
 body .bible-lookup select:focus-visible,
 body .modern-entry-composer .entry-writing .tiptap:focus-visible { outline:3px solid var(--bsd-forest); outline-offset:2px; }

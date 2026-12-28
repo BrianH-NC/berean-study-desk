@@ -1,3 +1,31 @@
+## Study Series & Publishing Studio — 2026-12-27 (1.43.0)
+
+Merged in PR #31. Adds Publishing Studio under Studies for creating/copying manuscripts, organizing study series, saving named revisions, attaching research sources (Notes, Study Sessions/Inductive findings, projects, books, Atlas/Character records), optional AI editorial review via JWT-verified `publishing-assist`, and exporting reading/booklet/interior PDFs, EPUB, and archived ZIP bundles. Migration `20261227234956_publishing_studio.sql` adds `publishing_manuscripts`, `publishing_revisions`, and the private `publishing-artifacts` bucket (existing tables/data unchanged). See [docs/publishing-studio-review.md](docs/publishing-studio-review.md).
+
+## Biblical Character Explorer — 2026-12-27 (1.42.0)
+
+Merged in PR #30. Adds 108 curated character profiles (43 rulers reusing Atlas data), 89 Scripture-linked relationships, 48 AI-generated portraits across three sprite sheets, search/collections/family tree/comparison views, and deep links to Scripture, Atlas, Studies, Notes, Research Projects, and Inductive Studies. Includes JWT-verified `character-assist` (Claude) and optional `character-portrait` (requires separate `CHARACTER_PORTRAIT_API_KEY`; optional `CHARACTER_PORTRAIT_MODEL`). No DB migration required. See [docs/character-explorer-review.md](docs/character-explorer-review.md).
+
+## Inductive Study Mode — 2026-12-27 (1.41.0)
+
+Adds a guided five-stage Inductive Study workflow stored as additive JSON inside existing Study Session state (no DB migration required), with observation, historical context, interpretation/synthesis, application/review, exports/print, and optional JWT-verified `inductive-assist` (Claude). See [docs/inductive-review.md](docs/inductive-review.md).
+
+## Biblical Atlas & Timeline — 2026-12-27 (1.40.0)
+
+Adds Biblical Atlas & Timeline (102 place/region/physical profiles, 81 timeline records, 5 schematic journeys, 7 sourced archaeological objects), reading-context integration from Bible/Studies/Sessions, source-note and Research Project capture, and print/PDF support. No new DB tables, migrations, or Edge Functions. See [docs/atlas-review.md](docs/atlas-review.md) and [docs/atlas-data.md](docs/atlas-data.md).
+
+## Live Scripture and footnote links — 2026-12-27 (1.39.0)
+
+Turns Scripture references and footnote citations in Studies into live popups/drawers and linked references while keeping existing study DOM and text intact.
+
+## Research Projects — 2026-12-27 (1.38.0 / 1.38.1)
+
+Adds the private Research Projects workspace (`supabase/migrations/20261227_research_projects.sql`) in v1.38.0, followed by the Research Projects dashboard summary loading fix in v1.38.1.
+
+## Imported study tables fix — 2026-12-27 (1.37.1)
+
+Reconstructs logical PDF table rows from drawn boundaries and preserves wrapped cells during new study imports and re-reads.
+
 ## Restored Study Sessions — 2026-12-27 (1.37.0)
 
 Study Sessions is a primary navigation destination again, with a searchable, sortable index, rename, reversible archive and restore. The Bible has direct start/open controls; the old layouts URL remains a quick-picker link. Today resumes the most recently accessed active session. No new table, migration, or Edge Function. Existing rows and linked note/sermon IDs are unchanged; management metadata is stored in the existing state JSON, and saves retain unknown keys with optimistic timestamp protection. See STUDY_SESSIONS_AND_RECOVERY.md.
@@ -61,10 +89,10 @@ Live at **bereanstudydesk.app**, deployed on Vercel, auto-deploying from `main` 
 
 ## Stack
 
-- React 18 (`react-router-dom` v7) + Vite + Tailwind CSS v3, plain JS (no TypeScript), no test runner (one exception: `src/lib/authorSort.test.js` — check how it's actually run before assuming a framework is wired up).
+- React 19 (`react-router-dom` v7) + Vite 8 + Tailwind CSS v3, plain JS (no TypeScript). Automated tests live in `tests/*.test.mjs` and `tests/*.test.js` and run via `node --test` (no separate `test` script in `package.json`).
 - Supabase: Postgres + Auth (Google OAuth) + Storage + Edge Functions (Deno).
 - **Supabase project: `holy-shelf`, project ref `dswwzziwtbyzxojrnxvg`.** This is the one live project with real data. There is also a decoy/unused Supabase project literally named "Berean Study Desk" (ref `uyjbsakajpgssiyykyfa`) that a secret was once mistakenly set in — **do not use it**. If you ever need to set an Edge Function secret, triple-check you're in `dswwzziwtbyzxojrnxvg`.
-- Design system: "Organic" — Caprasimo/Figtree fonts, terracotta + sage accents. Tokens are CSS custom properties in `src/index.css`, consumed via `tailwind.config.js` theme extensions.
+- Design system: **Modern Heritage** (single light theme, BSB default Scripture source, button-controlled sidebar expansion). Tokens are CSS custom properties in `src/index.css`, consumed via `tailwind.config.js` theme extensions. *(Supersedes the earlier Organic / Day-Evening / hover-peek snapshot notes below.)*
 
 ## Directory map
 
@@ -90,8 +118,10 @@ src/
     verdict.js, stance.js       — shared badge class/icon mappings
     votd.js                     — Verse of the Day (BibleGateway RSS via Edge Function, localStorage-cached per day)
     entryPhotos.js, bookPhoto.js, shelfPhoto.js, googleBooks.js, functionAuth.js, theme.js, authorSort.js
-supabase/functions/         — Deno Edge Functions: esv-passage, bibleplus-chapter, theology-check, checks-api,
-                              identify-book-image, identify-shelf-photo, votd
+supabase/functions/         — Deno Edge Functions: bibleplus-chapter, book-contents, character-assist, character-portrait,
+                              checks-api, dgroup-generate, esv-passage, free-books, identify-book-image,
+                              identify-shelf-photo, inductive-assist, podcast-import, publishing-assist,
+                              sermon-autofill, sermon-study-guide, shelf-suggest, study-generate, theology-check, votd
 ```
 
 ## Conventions to follow (don't reinvent these)
@@ -123,21 +153,22 @@ supabase/functions/         — Deno Edge Functions: esv-passage, bibleplus-chap
 8. Bible Study search bar: a bare book name/abbreviation ("1 Peter", "Job") now opens chapter 1 instead of erroring — `parseReference()` in `src/lib/bsb.js` required a chapter number before this fix.
 9. Doctrine Check: "Scan a shelf" button moved up next to "Scan barcode" in the New Check card (was its own separate card below), matching the same pattern already used on the Add to My Library screen.
 
-All of the above is committed directly to `main` and pushed — there is no feature-branch workflow on this repo currently; commits go straight to `main`.
+*(Historical note: the 2026-09-09 entries above were committed directly to `main`; current workflow uses feature branches and pull requests.)*
 
 ## Suggested next steps (not yet requested by Brian, just visible gaps)
 
-- Live browser verification of everything built since the OAuth-redirect issue first blocked it (essentially this whole session) — once local auth is fixed or you have another way to test, walk through Sidebar collapse/hover, Notebook composer (photos, related entries, number override), Home's VOTD card, and the Doctrine Check shelf-scan reflow.
+- Live browser verification of everything built since the OAuth-redirect issue first blocked it — once local auth is fixed or you have another way to test, walk through recent releases (especially Publishing Studio, Character Explorer, Inductive Study Mode, and Atlas & Timeline) alongside the earlier UI changes.
 - `README.md` is stale and should probably be rewritten to reflect actual status before anyone else reads it.
-- No automated test runner is wired up beyond one loose test file (`authorSort.test.js`) — worth confirming whether it even runs in CI/locally, since there's no `test` script in `package.json`.
+- Consider adding a `"test": "node --test tests/*.test.mjs tests/*.test.js"` script to `package.json` for convenience (tests already exist and pass under `node --test`).
 
 ## Commands
 
 ```bash
-npm install
-npm run dev      # localhost dev server — auth will redirect to prod, see Known Issues
-npm run build    # this is the actual verification loop used all session; run before committing
-npm run lint     # oxlint
+npm ci                                        # clean install from lockfile
+npm run dev                                   # localhost dev server — auth will redirect to prod, see Known Issues
+npm run build                                 # production Vite build
+npm run lint                                  # oxlint
+node --test tests/*.test.mjs tests/*.test.js  # automated test suite (127 tests passing as of v1.43.0)
 ```
 
 ## SermonAudio listener integration — 2026-10-18
